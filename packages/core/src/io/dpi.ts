@@ -110,9 +110,51 @@ function findJfif(bytes: Uint8Array): number | undefined {
   return undefined;
 }
 
-/** DPI from a JPEG's JFIF header, or undefined (no JFIF, or aspect-ratio-only units). */
+/**
+ * XResolution from a JPEG's EXIF block (APP1 "Exif\0\0", TIFF IFD0 tags 0x011A and 0x0128).
+ * Many tools (and libvips) record DPI here rather than in JFIF.
+ */
+export function readJpegExifDpi(bytes: Uint8Array): number | undefined {
+  let o = 2;
+  while (o + 4 <= bytes.length && bytes[o] === 0xff) {
+    const marker = bytes[o + 1]!;
+    if (marker === 0xda || marker === 0xd9) break;
+    const len = u16(bytes, o + 2);
+    if (marker === 0xe1 && String.fromCharCode(...bytes.subarray(o + 4, o + 10)) === 'Exif\0\0') {
+      const t = o + 10; // TIFF header
+      const le = bytes[t] === 0x49;
+      const r16 = (k: number) => (le ? bytes[k]! | (bytes[k + 1]! << 8) : (bytes[k]! << 8) | bytes[k + 1]!);
+      const r32 = (k: number) =>
+        le
+          ? (bytes[k]! | (bytes[k + 1]! << 8) | (bytes[k + 2]! << 16) | (bytes[k + 3]! << 24)) >>> 0
+          : u32(bytes, k);
+      const ifd = t + r32(t + 4);
+      const count = r16(ifd);
+      let x: number | undefined;
+      let unit = 2;
+      for (let e = 0; e < count; e++) {
+        const entry = ifd + 2 + e * 12;
+        const tag = r16(entry);
+        if (tag === 0x011a) {
+          const off = t + r32(entry + 8);
+          const den = r32(off + 4);
+          if (den) x = r32(off) / den;
+        } else if (tag === 0x0128) unit = r16(entry + 8);
+      }
+      if (!x) return undefined;
+      if (unit === 3) return Math.round(x * 2.54 * 100) / 100;
+      return unit === 2 ? x : undefined;
+    }
+    o += 2 + len;
+  }
+  return undefined;
+}
+
+/** DPI of a JPEG: EXIF if present (as libvips and most editors read it), else the JFIF header. */
 export function readJpegDpi(bytes: Uint8Array): number | undefined {
   if (!isJpeg(bytes)) return undefined;
+  const exif = readJpegExifDpi(bytes);
+  if (exif) return exif;
   const o = findJfif(bytes);
   if (o === undefined) return undefined;
   const units = bytes[o + 11];
@@ -168,4 +210,21 @@ export function readDpi(bytes: Uint8Array): number | undefined {
   if (isPng(bytes)) return readPngDpi(bytes);
   if (isJpeg(bytes)) return readJpegDpi(bytes);
   return undefined;
+}
+
+/** True for JPEG and lossy (VP8) WebP; false for PNG, TIFF and lossless (VP8L) WebP. */
+export function isLossyEncoding(bytes: Uint8Array): boolean {
+  if (isJpeg(bytes)) return true;
+  const tag = (o: number) => String.fromCharCode(...bytes.subarray(o, o + 4));
+  if (tag(0) === 'RIFF' && tag(8) === 'WEBP') {
+    // Simple (VP8 / VP8L) or extended (VP8X followed by chunks) layout: look for the first image chunk.
+    for (let o = 12; o + 8 <= bytes.length;) {
+      const t = tag(o);
+      if (t === 'VP8L') return false;
+      if (t === 'VP8 ') return true;
+      const size = bytes[o + 4]! | (bytes[o + 5]! << 8) | (bytes[o + 6]! << 16) | (bytes[o + 7]! << 24);
+      o += 8 + size + (size & 1);
+    }
+  }
+  return false;
 }

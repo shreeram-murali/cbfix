@@ -22,7 +22,7 @@ export function renderDownloads(
   container: HTMLElement,
   items: DownloadItem[],
   snippets: Partial<Record<SnippetLang, string>>,
-  opts: { jpegWarning?: boolean; onError: (e: unknown) => void },
+  opts: { lossyWarning?: boolean; onError: (e: unknown) => void },
 ): void {
   clear(container);
   const buttons = items.map((item) => {
@@ -41,7 +41,7 @@ export function renderDownloads(
     return btn;
   });
   container.append(h('div', { class: 'downloads' }, buttons));
-  if (opts.jpegWarning) container.append(h('p', { class: 'notice' }, site.downloads.jpegWarning));
+  if (opts.lossyWarning) container.append(h('p', { class: 'notice' }, site.downloads.lossyWarning));
 
   const langs = SNIPPET_LANGS.filter((l) => snippets[l.id]);
   if (!langs.length) return;

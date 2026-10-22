@@ -11,10 +11,15 @@ Tool name `cbfix`; repo/folder `colorblind-cnv`. Full spec and phase list: `PLAN
 - `npm run cbfix -- <args>` — run the CLI from source (tsx)
 - `npm run build` — CLI bundle (`packages/cli/dist/cbfix.js`) + web (`apps/web/dist`)
 - `npm run fixtures` · `npm run colormaps` · `npm run calibrate` — regenerate fixtures, colormap LUTs, palette calibration
+- `npm run smoke:web [-- files…] [--dev]` — browser end-to-end test with local Chrome (puppeteer-core; build first unless --dev)
+- `npm run a11y` — axe-core WCAG audit of the built site, light/dark, all pages, phone width
+- Debug scripts go in `scripts/.scratch/` (git-ignored; can import sharp and core)
 
 ## Repo map
 
-- `packages/core/src` — pure TS, **no DOM/Node APIs, no runtime deps** (tsconfig `lib: ES2022`, `types: []`). Exported from `src/index.ts` as source (no build step); CLI bundles it via tsup.
+- `packages/core/src` — pure TS, **no DOM/Node APIs, no runtime deps** (tsconfig `lib: ES2022`, `types: []`; tests use `tsconfig.test.json`). Exported from `src/index.ts` as source (no build step); CLI bundles it via tsup.
+  - pipeline: `extract/` → `classify/` + `colormap/` → `assign/` → `recolor/`; `pipeline/raster.ts` is the shared analyse → plan → apply for rasters; `photo/` daltonize/swap-rg
+  - user-facing messages are `Notice {code, params, message}`; the web renders `code` via `content/site.json` (a test enforces coverage)
 - `packages/cli/src` — commander + sharp.
 - `apps/web` — Vite + vanilla TS; heavy work in `src/worker.ts`; content via `plugins/content.ts`.
 - `content/` — all website text. New UI string ⇒ add to `apps/web/src/content-schema.ts` **and** `content/site.json` (missing keys fail the build).

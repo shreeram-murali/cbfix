@@ -23,8 +23,10 @@ export interface ColormapEvidence {
 export const CLASSIFY_LIMITS = {
   /** A categorical figure explains at least this fraction of chromatic pixels by clusters + blends. */
   categoricalExplained: 0.9,
-  /** …with at most this many clusters. */
+  /** …with at most this many significant clusters… */
   maxCategoricalClusters: 12,
+  /** …where a cluster is significant if it covers at least this share of chromatic pixels. */
+  significantShare: 0.01,
   /** A colormap explaining at least this fraction of chromatic pixels means "continuous". */
   continuousExplained: 0.9,
   /** Below this fraction of chromatic pixels the figure is effectively greyscale. */
@@ -38,7 +40,8 @@ export function classifyRaster(ex: RasterExtraction, colormap?: ColormapEvidence
   if (ex.stats.chromatic < L.minChromatic) {
     return { kind: 'categorical', confidence: 1, reasons: ['almost no coloured pixels'] };
   }
-  const categoricalOk = explained >= L.categoricalExplained && ex.clusters.length <= L.maxCategoricalClusters;
+  const significant = ex.clusters.filter((c) => c.share >= L.significantShare).length;
+  const categoricalOk = explained >= L.categoricalExplained && significant <= L.maxCategoricalClusters;
   const cmExplained = colormap?.explained ?? 0;
   reasons.push(
     `${ex.clusters.length} colour clusters explain ${(explained * 100).toFixed(1)}% of coloured pixels`,
@@ -49,7 +52,7 @@ export function classifyRaster(ex: RasterExtraction, colormap?: ColormapEvidence
     return { kind: 'continuous', confidence: cmExplained, reasons };
   }
   if (categoricalOk) return { kind: 'categorical', confidence: explained, reasons };
-  if (cmExplained >= 0.5 || (explained >= 0.6 && ex.clusters.length <= L.maxCategoricalClusters)) {
+  if (cmExplained >= 0.5 || (explained >= 0.6 && significant <= L.maxCategoricalClusters)) {
     return { kind: 'mixed', confidence: Math.max(cmExplained, explained), reasons };
   }
   return { kind: 'photographic', confidence: 1 - explained, reasons };

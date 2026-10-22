@@ -2,7 +2,7 @@
 import { readFile, writeFile, access } from 'node:fs/promises';
 import { basename, dirname, extname, join } from 'node:path';
 import sharp from 'sharp';
-import type { RasterImage } from '@cbfix/core';
+import { isLossyEncoding, type RasterImage } from '@cbfix/core';
 
 export type RasterFormat = 'png' | 'jpeg' | 'tiff' | 'webp';
 export type InputKind = 'svg' | RasterFormat;
@@ -36,6 +36,8 @@ export interface RasterMeta {
   hasAlpha: boolean;
   /** Bits per channel of the source (8 or 16). */
   bitDepth: number;
+  /** JPEG or lossy WebP. */
+  lossy: boolean;
 }
 
 export interface LoadedRaster {
@@ -49,7 +51,8 @@ function toRaster(data: Buffer, width: number, height: number): RasterImage {
 
 /** Decode a raster file to straight RGBA8. EXIF orientation is left as stored (not applied). */
 export async function readRaster(path: string): Promise<LoadedRaster> {
-  const input = sharp(await readFile(path), { limitInputPixels: false });
+  const bytes = await readFile(path);
+  const input = sharp(bytes, { limitInputPixels: false });
   const md = await input.metadata();
   const format = md.format;
   if (format !== 'png' && format !== 'jpeg' && format !== 'tiff' && format !== 'webp') {
@@ -63,7 +66,13 @@ export async function readRaster(path: string): Promise<LoadedRaster> {
   const depth = md.depth === 'ushort' ? 16 : 8;
   return {
     image: toRaster(data, info.width, info.height),
-    meta: { format, density: md.density, hasAlpha: md.hasAlpha ?? false, bitDepth: depth },
+    meta: {
+      format,
+      density: md.density,
+      hasAlpha: md.hasAlpha ?? false,
+      bitDepth: depth,
+      lossy: isLossyEncoding(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)),
+    },
   };
 }
 
@@ -74,8 +83,9 @@ export async function readRaster(path: string): Promise<LoadedRaster> {
  */
 export async function svgDensity(svg: Buffer, dpi: number): Promise<number> {
   if (dpi === 72) return 72;
-  const base = (await sharp(svg, { density: 72 }).metadata()).width ?? 0;
-  const probe = (await sharp(svg, { density: dpi }).metadata()).width ?? 0;
+  // metadata() doesn't render, so lifting the pixel limit here is safe (the doubled size can be huge).
+  const base = (await sharp(svg, { density: 72, limitInputPixels: false }).metadata()).width ?? 0;
+  const probe = (await sharp(svg, { density: dpi, limitInputPixels: false }).metadata()).width ?? 0;
   const linear = base * (dpi / 72);
   return Math.abs(probe - linear) <= 2 ? dpi : 72 * Math.sqrt(dpi / 72);
 }
@@ -83,7 +93,10 @@ export async function svgDensity(svg: Buffer, dpi: number): Promise<number> {
 /** Rasterise an SVG string at a given DPI (librsvg via sharp). Units: 1 pt (or 1 px) = 1/72 in. */
 export async function rasterizeSvg(svg: string, density = 150): Promise<RasterImage> {
   const buf = Buffer.from(svg);
-  const { data, info } = await sharp(buf, { density: await svgDensity(buf, density) })
+  const { data, info } = await sharp(buf, {
+    density: await svgDensity(buf, density),
+    limitInputPixels: false,
+  })
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });

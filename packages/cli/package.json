@@ -24,16 +24,19 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=20.19"
   },
   "scripts": {
-    "build": "tsup"
+    "build": "tsup",
+    "prepack": "npm run build && node -e \"require('node:fs').copyFileSync('../../LICENSE','LICENSE')\""
   },
   "dependencies": {
     "commander": "^15.0.0",
     "sharp": "^0.35.5"
-  }
+  },
+  "homepage": "https://github.com/OWNER/colorblind-cnv#readme"
 }

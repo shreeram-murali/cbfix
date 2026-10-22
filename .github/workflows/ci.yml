@@ -22,3 +22,20 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  browser:
+    # End-to-end checks in a real browser: smoke test (load, fix, override, download, re-check)
+    # and an axe-core accessibility audit. Uses the Chrome preinstalled on GitHub's Ubuntu runners.
+    runs-on: ubuntu-latest
+    env:
+      CHROME_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w @cbfix/web
+      - run: npm run smoke:web -- fixtures/svg/line-matplotlib.svg fixtures/png/bar-matplotlib-300dpi.png fixtures/png/heatmap-jet.png
+      - run: npm run a11y

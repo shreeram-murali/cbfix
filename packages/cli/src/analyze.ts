@@ -70,7 +70,7 @@ export async function analyzeSvg(path: string): Promise<SvgAnalysis> {
 }
 
 export function analyzeRaster(path: string, raster: LoadedRaster): RasterAnalysis {
-  const core = analyzeRasterImage(raster.image);
+  const core = analyzeRasterImage(raster.image, { lossy: raster.meta.lossy });
   const notes = [...core.notices];
   if (raster.meta.bitDepth > 8) {
     notes.push(

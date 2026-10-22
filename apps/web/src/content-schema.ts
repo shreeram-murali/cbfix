@@ -101,6 +101,7 @@ export const siteSchema = {
     tritanNote: 'string',
     sliderLabel: 'string',
     compare: 'string',
+    compareView: 'string',
   },
   report: {
     heading: 'string',
@@ -141,7 +142,7 @@ export const siteSchema = {
     snippets: 'string',
     copy: 'string',
     copied: 'string',
-    jpegWarning: 'string',
+    lossyWarning: 'string',
   },
   notices: {
     paletteUpgraded: 'string',

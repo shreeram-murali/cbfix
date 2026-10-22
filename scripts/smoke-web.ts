@@ -8,7 +8,7 @@
  * screenshot to fixtures/out/web-<name>.png, and fails on console errors or on any request to
  * another origin (the site must make no external requests).
  */
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,13 +24,17 @@ const CHROME =
   ].find(existsSync);
 if (!CHROME) throw new Error('Chrome not found; set CHROME_PATH');
 
-const fixtures = process.argv.slice(2).length
-  ? process.argv.slice(2)
+const args = process.argv.slice(2);
+// --dev tests the Vite dev server (npm run dev) instead of the production build.
+const dev = args.includes('--dev');
+const files = args.filter((a) => a !== '--dev');
+const fixtures = files.length
+  ? files
   : ['fixtures/svg/line-matplotlib.svg', 'fixtures/png/bar-matplotlib-300dpi.png'];
-const PORT = 4179;
+const PORT = dev ? 4181 : 4179;
 const BASE = `http://localhost:${PORT}/colorblind-cnv/`;
 
-const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], {
+const server = spawn('npx', ['vite', ...(dev ? [] : ['preview']), '--port', String(PORT), '--strictPort'], {
   cwd: resolve(root, 'apps/web'),
   stdio: 'pipe',
 });
@@ -47,7 +51,12 @@ await new Promise<void>((res, rej) => {
 const downloadDir = resolve(root, 'fixtures/out/web-downloads');
 rmSync(downloadDir, { recursive: true, force: true });
 mkdirSync(downloadDir, { recursive: true });
-const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-first-run'] });
+const browser = await puppeteer.launch({
+  executablePath: CHROME,
+  headless: true,
+  // GitHub's Linux runners need the sandbox disabled.
+  args: ['--no-first-run', ...(process.env.CI ? ['--no-sandbox'] : [])],
+});
 let failures = 0;
 mkdirSync(resolve(root, 'fixtures/out'), { recursive: true });
 
@@ -106,7 +115,8 @@ try {
     const cdp = await page.createCDPSession();
     await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir });
     const before = new Set(readdirSync(downloadDir));
-    await page.click('.downloads button');
+    const dlButtons = await page.$$('.downloads button');
+    await dlButtons[0]!.click();
     const start = Date.now();
     let downloaded: string | undefined;
     while (Date.now() - start < 30000 && !downloaded) {
@@ -114,8 +124,31 @@ try {
       downloaded = readdirSync(downloadDir).find((f) => !before.has(f) && !f.endsWith('.crdownload'));
     }
     if (!downloaded) errors.push('download did not complete');
-    else
-      console.log(`     downloaded ${downloaded} (${statSync(resolve(downloadDir, downloaded)).size} bytes)`);
+    else {
+      const file = resolve(downloadDir, downloaded);
+      // Verify the content, not just that a file arrived: the CLI must not call it a failure.
+      const check = spawnSync(
+        resolve(root, 'node_modules/.bin/tsx'),
+        [resolve(root, 'packages/cli/src/index.ts'), 'check', '--json', file],
+        { encoding: 'utf8' },
+      );
+      const verdict = (JSON.parse(check.stdout || '{}') as { verdict?: string }).verdict;
+      console.log(`     downloaded ${downloaded} (${statSync(file).size} bytes), cbfix check: ${verdict}`);
+      if (verdict === 'fail' || !verdict) errors.push(`downloaded figure fails the check (${verdict})`);
+    }
+    // The other downloads (contact sheet, JSON report) must arrive too.
+    for (const b of dlButtons.slice(1)) {
+      const seen = new Set(readdirSync(downloadDir));
+      await b.click();
+      const t0 = Date.now();
+      let extra: string | undefined;
+      while (Date.now() - t0 < 20000 && !extra) {
+        await new Promise((r) => setTimeout(r, 200));
+        extra = readdirSync(downloadDir).find((f) => !seen.has(f) && !f.endsWith('.crdownload'));
+      }
+      if (!extra) errors.push('a secondary download did not complete');
+      else console.log(`     downloaded ${extra} (${statSync(resolve(downloadDir, extra)).size} bytes)`);
+    }
     const shot = resolve(root, `fixtures/out/web-${basename(fixture).replace(/\.\w+$/, '')}.png`);
     await page.screenshot({ path: shot as `${string}.png`, fullPage: true });
     const ok = /Done/.test(statusText ?? '') && !errors.length && !external.length;

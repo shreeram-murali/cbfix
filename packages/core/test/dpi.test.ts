@@ -37,3 +37,20 @@ describe('DPI metadata', () => {
     expect((await sharp(out).metadata()).density).toBe(300);
   });
 });
+
+describe('JPEG EXIF DPI and lossy detection', () => {
+  it('reads DPI from EXIF written by libvips', async () => {
+    const { readDpi, isLossyEncoding } = await import('../src/index.ts');
+    const png = fixture('png/heatmap-jet.png');
+    const jpg = new Uint8Array(
+      await sharp(Buffer.from(png)).jpeg().withMetadata({ density: 150 }).toBuffer(),
+    );
+    expect(readDpi(jpg)).toBeCloseTo(150, 0);
+    expect(isLossyEncoding(jpg)).toBe(true);
+    expect(isLossyEncoding(png)).toBe(false);
+    const lossless = new Uint8Array(await sharp(Buffer.from(png)).webp({ lossless: true }).toBuffer());
+    const lossy = new Uint8Array(await sharp(Buffer.from(png)).webp({ quality: 80 }).toBuffer());
+    expect(isLossyEncoding(lossless)).toBe(false);
+    expect(isLossyEncoding(lossy)).toBe(true);
+  });
+});

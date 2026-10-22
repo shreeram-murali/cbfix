@@ -5,6 +5,7 @@ import { h, uid } from '../dom.ts';
 export function createDropzone(
   onFile: (file: Blob, name: string) => void,
   onPasteEmpty: () => void,
+  onExample: () => void,
 ): HTMLElement {
   const inputId = uid('file');
   const input = h('input', {
@@ -26,6 +27,15 @@ export function createDropzone(
     h('p', {}, button, input),
     h('p', { class: 'hint' }, site.dropzone.pasteHint),
     h('p', { class: 'hint' }, site.dropzone.formats),
+    h(
+      'p',
+      {},
+      h(
+        'button',
+        { type: 'button', class: 'btn secondary', onclick: () => onExample() },
+        site.dropzone.tryExample,
+      ),
+    ),
   );
   // Keyboard users reach the picker through the label; make it focusable and activatable.
   button.tabIndex = 0;

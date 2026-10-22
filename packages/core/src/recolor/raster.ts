@@ -9,6 +9,7 @@
  */
 import type { RGB, RasterImage } from '../color/types.ts';
 import { blendFit, RASTER_DEFAULTS } from '../extract/raster.ts';
+import { isNeutral } from '../assign/index.ts';
 
 export interface RasterAnchor {
   /** Colour as it appears in the source image. */
@@ -19,7 +20,10 @@ export interface RasterAnchor {
 
 export interface RasterRecolorResult {
   image: RasterImage;
-  /** Fraction of opaque, changed-anchor-adjacent pixels that couldn't be explained (left unchanged). */
+  /**
+   * Fraction of coloured (non-neutral) opaque pixels that no anchor explains; they are left unchanged.
+   * Unexplained near-neutral pixels (e.g. compression noise on a white background) aren't counted.
+   */
   unexplained: number;
   /** Pixels whose colour changed. */
   changed: number;
@@ -33,8 +37,19 @@ export interface RasterRecolorOptions {
 
 const clamp8 = (v: number) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));
 
-/** Map a single colour. Returns null if it can't be explained by the anchors. */
-export function recolorPixel(c: RGB, anchors: readonly RasterAnchor[], tol: number): RGB | null {
+/**
+ * Map a single colour. Returns null if it can't be explained by the anchors.
+ *
+ * Within `tol` the pixel is cleanly explained. Up to `fallbackTol` (default 3 × tol) the best
+ * explanation is still used, keeping the larger residual: compression noise pushes edge pixels a
+ * little off every exact blend, and leaving them unchanged would leave fringes of the old colours.
+ */
+export function recolorPixel(
+  c: RGB,
+  anchors: readonly RasterAnchor[],
+  tol: number,
+  fallbackTol = 3 * tol,
+): RGB | null {
   // Nearest anchors by sRGB distance.
   const dist = anchors.map((a, i) => ({
     i,
@@ -42,13 +57,12 @@ export function recolorPixel(c: RGB, anchors: readonly RasterAnchor[], tol: numb
   }));
   dist.sort((x, y) => x.d - y.d);
   const nearest = anchors[dist[0]!.i]!;
-  if (dist[0]!.d <= tol) {
-    return [
-      clamp8(nearest.target[0] + c[0] - nearest.source[0]),
-      clamp8(nearest.target[1] + c[1] - nearest.source[1]),
-      clamp8(nearest.target[2] + c[2] - nearest.source[2]),
-    ];
-  }
+  const single = (): RGB => [
+    clamp8(nearest.target[0] + c[0] - nearest.source[0]),
+    clamp8(nearest.target[1] + c[1] - nearest.source[1]),
+    clamp8(nearest.target[2] + c[2] - nearest.source[2]),
+  ];
+  if (dist[0]!.d <= tol) return single();
   // Test all anchor pairs: blend endpoints needn't be near the pixel (a 60 % red-on-white edge pixel
   // is closer to grey and orange than to red). Figures have few anchors and results are cached per
   // colour, so this is cheap; with very many anchors, restrict one end to the nearest few.
@@ -59,10 +73,11 @@ export function recolorPixel(c: RGB, anchors: readonly RasterAnchor[], tol: numb
       const a = anchors[dist[x]!.i]!;
       const b = anchors[dist[y]!.i]!;
       const fit = blendFit(c, a.source, b.source);
-      if (fit.residual <= tol && (!best || fit.residual < best.residual)) best = { a, b, ...fit };
+      if (fit.residual <= fallbackTol && (!best || fit.residual < best.residual)) best = { a, b, ...fit };
     }
   }
-  if (!best) return null;
+  // Prefer whichever explanation (one anchor, or a blend of two) leaves the smaller residual.
+  if (!best || best.residual > dist[0]!.d) return dist[0]!.d <= fallbackTol ? single() : null;
   const { a, b, t } = best;
   const out: RGB = [0, 0, 0];
   for (let ch = 0; ch < 3; ch++) {
@@ -87,10 +102,13 @@ export function recolorRaster(
   if (!anyChange || anchors.length === 0)
     return { image: { ...image, data: out }, unexplained: 0, changed: 0 };
 
-  const UNEXPLAINED = -1;
+  // Cache value: mapped RGB in bits 0–23 plus CHROMATIC in bit 24, or one of the negative markers.
+  const UNEXPLAINED_CHROMATIC = -1;
+  const UNEXPLAINED_NEUTRAL = -2;
+  const CHROMATIC = 1 << 24;
   const cache = new Map<number, number>();
   let unexplained = 0;
-  let considered = 0;
+  let chromatic = 0;
   let changed = 0;
   const total = src.length / 4;
   const progressEvery = Math.max(1, Math.floor(total / 20));
@@ -100,15 +118,24 @@ export function recolorRaster(
     const key = (src[i]! << 16) | (src[i + 1]! << 8) | src[i + 2]!;
     let packed = cache.get(key);
     if (packed === undefined) {
-      const mapped = recolorPixel([src[i]!, src[i + 1]!, src[i + 2]!], anchors, tol);
-      packed = mapped ? (mapped[0] << 16) | (mapped[1] << 8) | mapped[2] : UNEXPLAINED;
+      const c: RGB = [src[i]!, src[i + 1]!, src[i + 2]!];
+      const isChromatic = !isNeutral(c);
+      const mapped = recolorPixel(c, anchors, tol);
+      packed = mapped
+        ? (mapped[0] << 16) | (mapped[1] << 8) | mapped[2] | (isChromatic ? CHROMATIC : 0)
+        : isChromatic
+          ? UNEXPLAINED_CHROMATIC
+          : UNEXPLAINED_NEUTRAL;
       if (cache.size < 1 << 21) cache.set(key, packed);
     }
-    considered++;
-    if (packed === UNEXPLAINED) {
+    if (packed === UNEXPLAINED_NEUTRAL) continue;
+    chromatic++;
+    if (packed === UNEXPLAINED_CHROMATIC) {
       unexplained++;
       continue;
     }
+    if (!(packed & CHROMATIC)) chromatic--;
+    packed &= 0xffffff;
     if (packed !== key) {
       out[i] = packed >> 16;
       out[i + 1] = (packed >> 8) & 255;
@@ -119,7 +146,7 @@ export function recolorRaster(
   options.onProgress?.(1);
   return {
     image: { width: image.width, height: image.height, data: out },
-    unexplained: considered ? unexplained / considered : 0,
+    unexplained: chromatic ? unexplained / chromatic : 0,
     changed,
   };
 }

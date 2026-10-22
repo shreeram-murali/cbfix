@@ -58,6 +58,22 @@ npm run smoke:web  # browser smoke test with your local Chrome (after npm run bu
 
 See [CLAUDE.md](CLAUDE.md) for the full command list and repo layout.
 
+## Web app
+
+`npm run dev` starts it at http://localhost:5173/colorblind-cnv/. Everything runs in a Web Worker in the browser:
+no server, no uploads, no analytics, no external requests (enforced by a Content-Security-Policy and checked by the
+browser smoke test). The initial download is about 20 kB of JavaScript (gzipped); the processing worker loads with
+the first figure, and TIFF support (UTIF.js) only when a TIFF is opened.
+
+The site is checked with axe-core (WCAG 2.1 AA) in light and dark themes and at phone width (`npm run a11y`).
+
+### Deploying to GitHub Pages
+
+The `Deploy site to GitHub Pages` workflow builds and publishes on every push to `main`. Once, in the repository's
+**Settings → Pages**, set **Source** to **GitHub Actions**. The site appears at
+`https://<your-username>.github.io/colorblind-cnv/`. Replace `OWNER` in `content/site.json`, `CITATION.cff` and
+`packages/cli/package.json` with your GitHub username.
+
 ## Editing the website text
 
 All text on the website lives in the [`content/`](content/) folder, so you can change it without touching code,

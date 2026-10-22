@@ -42,6 +42,7 @@ interface RasterFigure {
   kind: 'raster';
   image: RasterImage;
   preview: RasterImage;
+  lossy: boolean;
   analysis?: RasterAnalysis;
   /** Plan from the last fix, reused by exportFixed. */
   plan?: RasterFixPlan;
@@ -85,7 +86,7 @@ const handlers: { [K in keyof RequestMap]: (params: RequestMap[K]['params']) => 
     figure =
       params.kind === 'svg'
         ? { kind: 'svg', svgText: params.svgText, extraction: extractSvgColors(params.svgText) }
-        : { kind: 'raster', image: params.image, preview: params.preview };
+        : { kind: 'raster', image: params.image, preview: params.preview, lossy: params.lossy };
     return { ok: true };
   },
 
@@ -108,7 +109,7 @@ const handlers: { [K in keyof RequestMap]: (params: RequestMap[K]['params']) => 
       };
       return analysis;
     }
-    const a = analyzeRasterImage(fig.image);
+    const a = analyzeRasterImage(fig.image, { lossy: fig.lossy });
     fig.analysis = a;
     const best = a.detection.best;
     analysis = {

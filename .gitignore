@@ -10,3 +10,4 @@ fixtures/real/*
 # Outputs from running the CLI on fixtures
 fixtures/out/
 scripts/.scratch/
+packages/cli/LICENSE

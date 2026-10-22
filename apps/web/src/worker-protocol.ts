@@ -63,7 +63,9 @@ export interface FixResult {
 export interface RequestMap {
   /** Store the figure in the worker. */
   setFigure: {
-    params: { kind: 'svg'; svgText: string } | { kind: 'raster'; image: RasterImage; preview: RasterImage };
+    params:
+      | { kind: 'svg'; svgText: string }
+      | { kind: 'raster'; image: RasterImage; preview: RasterImage; lossy: boolean };
     result: { ok: true };
   };
   analyze: { params: Record<string, never>; result: AnalysisResult };

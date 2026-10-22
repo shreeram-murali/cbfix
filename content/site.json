@@ -78,7 +78,8 @@
     "close": "Close",
     "tritanNote": "Tritanopia simulation is less well validated than protanopia and deuteranopia.",
     "sliderLabel": "Drag to compare original and fixed",
-    "compare": "Compare before and after"
+    "compare": "Compare before and after",
+    "compareView": "Simulated view"
   },
   "report": {
     "heading": "Check report",
@@ -119,7 +120,7 @@
     "snippets": "Fix it at the source: plotting code",
     "copy": "Copy",
     "copied": "Copied",
-    "jpegWarning": "JPEG is lossy: re-saving adds a little compression noise. Use PNG or SVG for publication if you can."
+    "lossyWarning": "JPEG and WebP are lossy formats: saving again adds a little compression noise. Use PNG or SVG for publication if you can."
   },
   "notices": {
     "paletteUpgraded": "The figure has {count} colours, more than {from} offers, so {to} is used instead.",

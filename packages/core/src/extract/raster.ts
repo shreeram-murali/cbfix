@@ -39,6 +39,11 @@ export interface RasterExtractOptions {
   blendTolerance?: number;
   /** Clusters smaller than this share of chromatic pixels are dropped. */
   minShare?: number;
+  /**
+   * The image went through lossy compression (JPEG, lossy WebP): use looser tolerances so
+   * compression noise and ringing around edges aren't mistaken for extra colours.
+   */
+  lossy?: boolean;
 }
 
 export interface RasterExtraction {
@@ -47,6 +52,8 @@ export interface RasterExtraction {
   sampled: number;
   /** Chromatic clusters, largest first. */
   clusters: RasterCluster[];
+  /** Tolerances used; recolouring should use the same ones. */
+  params: { mergeDistance: number; blendTolerance: number };
   /** Neutral anchors (background, black, greys), largest first. */
   neutrals: RasterCluster[];
   background: RGB;
@@ -69,6 +76,8 @@ export const RASTER_DEFAULTS = {
   mergeDistance: 0.035,
   blendTolerance: 7,
   minShare: 0.005,
+  lossyMergeDistance: 0.055,
+  lossyBlendTolerance: 14,
 } as const;
 
 interface ColourStat {
@@ -168,14 +177,37 @@ function weightedMean(members: ColourStat[]): RGB {
   return [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
 }
 
+/**
+ * Lossy compression leaves small "ringing" clusters next to the real colours. Real series colours
+ * cover comparable areas, so cut at the largest drop in share (≥ 3×) if everything below it adds up
+ * to ≤ 15 % of coloured pixels. Clusters must be sorted by count, largest first.
+ */
+export function dropCompressionArtefacts(clusters: RasterCluster[]): RasterCluster[] {
+  let cut = -1;
+  let bestRatio = 3;
+  for (let i = 0; i + 1 < clusters.length; i++) {
+    const ratio = clusters[i]!.share / clusters[i + 1]!.share;
+    const below = clusters.slice(i + 1).reduce((sum, c) => sum + c.share, 0);
+    if (ratio >= bestRatio && below <= 0.15) {
+      bestRatio = ratio;
+      cut = i + 1;
+    }
+  }
+  return cut > 0 ? clusters.slice(0, cut) : clusters;
+}
+
 export function extractRasterColors(
   image: RasterImage,
   options: RasterExtractOptions = {},
 ): RasterExtraction {
   const maxSamples = options.maxSamples ?? RASTER_DEFAULTS.maxSamples;
   const neutralChroma = options.neutralChroma ?? NEUTRAL_CHROMA;
-  const mergeDistance = options.mergeDistance ?? RASTER_DEFAULTS.mergeDistance;
-  const tol = options.blendTolerance ?? RASTER_DEFAULTS.blendTolerance;
+  const mergeDistance =
+    options.mergeDistance ??
+    (options.lossy ? RASTER_DEFAULTS.lossyMergeDistance : RASTER_DEFAULTS.mergeDistance);
+  const tol =
+    options.blendTolerance ??
+    (options.lossy ? RASTER_DEFAULTS.lossyBlendTolerance : RASTER_DEFAULTS.blendTolerance);
   const minShare = options.minShare ?? RASTER_DEFAULTS.minShare;
   const { width, height, data } = image;
 
@@ -254,6 +286,12 @@ export function extractRasterColors(
   const dropped = clusters.filter((c) => c.share < minShare);
   unexplained += dropped.reduce((s, c) => s + c.count, 0);
   clusters = clusters.filter((c) => c.share >= minShare).sort((a, b) => b.count - a.count);
+  if (options.lossy) {
+    const kept = dropCompressionArtefacts(clusters);
+    // Ringing pixels are compression noise around edges: count them with the blends.
+    blends += clusters.slice(kept.length).reduce((s, c) => s + c.count, 0);
+    clusters = kept;
+  }
   const inClusters = clusters.reduce((s, c) => s + c.count, 0);
 
   const neutrals: RasterCluster[] = neutralGroups
@@ -265,6 +303,7 @@ export function extractRasterColors(
     height,
     sampled,
     clusters,
+    params: { mergeDistance, blendTolerance: tol },
     neutrals,
     background,
     topChromatic: chromaticColours.slice(0, 4000).map((c) => ({ rgb: c.rgb, count: c.count })),

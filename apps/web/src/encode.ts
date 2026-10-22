@@ -40,7 +40,8 @@ export async function encodeFigure(
     const bytes = await encodePng(image, { alpha: hasTransparency(fig.image), dpi });
     return { blob: new Blob([bytes as BlobPart], { type: MIME.png }), filename };
   }
-  let bytes = await canvasEncode(image, MIME[fig.kind], 0.95);
+  // Canvas encoders are lossy for JPEG and WebP; use the highest quality.
+  let bytes = await canvasEncode(image, MIME[fig.kind], fig.kind === 'jpeg' ? 0.95 : 1);
   if (dpi && fig.kind === 'jpeg') bytes = writeJpegDpi(bytes, dpi);
   return { blob: new Blob([bytes as BlobPart], { type: MIME[fig.kind] }), filename };
 }

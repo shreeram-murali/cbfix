@@ -1,9 +1,11 @@
 import { site } from 'virtual:cbfix-content';
-import type { RasterImage } from '@cbfix/core';
+import { isLossyEncoding, type RasterImage } from '@cbfix/core';
 import { h, clear } from './dom.ts';
 import { fmt } from './content-schema.ts';
 import { createDropzone } from './ui/dropzone.ts';
 import { renderGrid, GRID_VIEWS } from './ui/grid.ts';
+import { renderCompare } from './ui/compare.ts';
+import { contactSheet } from './ui/contactsheet.ts';
 import { renderColours, type Overrides } from './ui/colours.ts';
 import { renderControls, type ControlValues } from './ui/controls.ts';
 import { renderReports, renderColormapReports } from './ui/report.ts';
@@ -16,7 +18,7 @@ import {
   LARGE_IMAGE_PIXELS,
   type LoadedFigure,
 } from './load.ts';
-import { call } from './worker-client.ts';
+import { call, onProgress } from './worker-client.ts';
 import type { AnalysisResult, FixResult } from './worker-protocol.ts';
 import { encodeFigure } from './encode.ts';
 
@@ -70,6 +72,7 @@ export function mountTool(root: HTMLElement): void {
     status.textContent = text;
     status.classList.toggle('error', error);
   };
+  onProgress((fraction) => setStatus(`${site.status.fixing} ${Math.round(fraction * 100)}%`));
   const fail = (e: unknown) =>
     setStatus(fmt(site.errors.workerFailed, { message: e instanceof Error ? e.message : String(e) }), true);
 
@@ -105,7 +108,14 @@ export function mountTool(root: HTMLElement): void {
     setStatus(site.status.analysing);
     try {
       if (fig.kind === 'svg') await call('setFigure', { kind: 'svg', svgText: fig.svgText! });
-      else await call('setFigure', { kind: 'raster', image: fig.image, preview: fig.preview });
+      else {
+        await call('setFigure', {
+          kind: 'raster',
+          image: fig.image,
+          preview: fig.preview,
+          lossy: isLossyEncoding(fig.bytes),
+        });
+      }
       state.analysis = await call('analyze', {});
       state.originalViews = (
         await call('simulateViews', {
@@ -204,10 +214,16 @@ export function mountTool(root: HTMLElement): void {
       colours.section.hidden = true;
     }
 
-    renderGrid(grid.body, [
+    const gridRows = [
       { label: site.grid.original, views: state.originalViews ?? [] },
       { label: site.grid.fixed, views: fixedViews },
-    ]);
+    ];
+    clear(grid.body);
+    const gridBox = h('div', {});
+    const compareBox = h('div', { class: 'compare-box' });
+    grid.body.append(gridBox, compareBox);
+    renderGrid(gridBox, gridRows);
+    if (state.originalViews) renderCompare(compareBox, state.originalViews, fixedViews);
 
     clear(report.body);
     if (analysis.figureKind) {
@@ -259,6 +275,13 @@ export function mountTool(root: HTMLElement): void {
         make: async () => encodeFigure(fig, result, () => call('exportFixed', {}).then((r) => r.image)),
       },
       {
+        label: site.downloads.contactSheet,
+        make: async () => ({
+          blob: new Blob([(await contactSheet(gridRows)) as BlobPart], { type: 'image/png' }),
+          filename: `${base}_cbfix-simulations.png`,
+        }),
+      },
+      {
         label: site.downloads.report,
         make: async () => ({
           blob: new Blob(
@@ -286,7 +309,7 @@ export function mountTool(root: HTMLElement): void {
       },
     ];
     renderDownloads(downloads.body, items, result.snippets, {
-      jpegWarning: fig.kind === 'jpeg',
+      lossyWarning: fig.kind === 'jpeg' || fig.kind === 'webp',
       onError: fail,
     });
   }
@@ -300,6 +323,14 @@ export function mountTool(root: HTMLElement): void {
       createDropzone(
         (f, n) => void handleFile(f, n),
         () => setStatus(site.errors.noImageInClipboard, true),
+        async () => {
+          try {
+            const res = await fetch(`${import.meta.env.BASE_URL}example.svg`);
+            await handleFile(await res.blob(), 'example-figure.svg');
+          } catch (e) {
+            fail(e);
+          }
+        },
       ),
       status,
       notices,
