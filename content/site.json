@@ -41,12 +41,16 @@
     "keepLabel": "Keep {hex} unchanged",
     "custom": "Custom colour…",
     "preserved": "kept (neutral)",
+    "neutralsHeading": "Kept unchanged: black, white and greys ({count})",
+    "suggested": "Suggested ({hex})",
+    "automatic": "Automatic",
     "override": "your choice",
     "resetOverrides": "Reset my changes"
   },
   "controls": {
     "heading": "Options",
     "palette": "Palette",
+    "paletteAuto": "Automatic (Okabe–Ito, or a larger palette if needed)",
     "strategy": "Match colours by",
     "strategySimilar": "Similar hue (keeps blue bluish)",
     "strategyFrequency": "Most-used first",
@@ -85,8 +89,15 @@
     "fail": "Fail",
     "noProblems": "No problems found: every pair of colours stays distinguishable in every view.",
     "pairMessage": "{a} and {b} are {severity} for {viewers} (ΔE {deltaE}).",
-    "backgroundMessage": "{a} is {severity} from the background for {viewers} (ΔE {deltaE}).",
+    "nearlyIdentical": "nearly identical",
+    "hardToTell": "hard to tell apart",
+    "backgroundFail": "{a} nearly disappears into the background for {viewers} (ΔE {deltaE}).",
+    "backgroundWarn": "{a} is hard to see against the background for {viewers} (ΔE {deltaE}).",
     "contrastMessage": "{a} has low contrast against the background ({ratio}:1). Fine for large filled areas, hard to see as thin lines or small markers.",
+    "greyPair": "{a} and {b} look alike in greyscale (ΔE {deltaE}).",
+    "colourName": "colour {n} ({hex})",
+    "listAnd": "and",
+    "notesHeading": "Things to know",
     "greyHeading": "For greyscale printing",
     "greyAdvice": "These colours differ only in hue. If the figure may be printed in black and white, add markers, line styles or direct labels.",
     "detected": "Detected: {kind} ({confidence}% confidence).",
@@ -106,6 +117,14 @@
     "copied": "Copied",
     "jpegWarning": "JPEG is lossy: re-saving adds a little compression noise. Use PNG or SVG for publication if you can."
   },
+  "notices": {
+    "paletteUpgraded": "The figure has {count} colours, more than {from} offers, so {to} is used instead.",
+    "tooManyColours": "The figure has {count} colours but {palette} has only {available} usable ones, so the {left} least-used were left unchanged. No palette keeps this many colours distinct for everyone: consider markers, line styles, direct labels, or splitting the figure.",
+    "lowContrastUsed": "{hex} has low contrast against the background. It was needed because the figure uses many colours; it works for filled areas but is hard to see as thin lines or small markers.",
+    "stillFails": "The fixed colours still don’t pass every check (see the report). Adding markers or line styles may help.",
+    "embeddedImages": "This SVG contains {count} embedded image(s), such as a heatmap or colorbar. Colours inside embedded images are not changed; fix those in your plotting code, or load the figure as PNG.",
+    "currentColor": "Some elements use currentColor, so their colour comes from a “color” property elsewhere in the file."
+  },
   "status": {
     "analysing": "Analysing figure…",
     "fixing": "Recolouring…",
@@ -122,8 +141,14 @@
   "footer": {
     "text": "cbfix is free and open source (MIT). Palettes by Okabe & Ito and Paul Tol; simulation after Machado, Oliveira & Fernandes (2009).",
     "links": [
-      { "label": "Source code", "href": "https://github.com/OWNER/colorblind-cnv" },
-      { "label": "How to cite", "href": "https://github.com/OWNER/colorblind-cnv/blob/main/CITATION.cff" }
+      {
+        "label": "Source code",
+        "href": "https://github.com/OWNER/colorblind-cnv"
+      },
+      {
+        "label": "How to cite",
+        "href": "https://github.com/OWNER/colorblind-cnv/blob/main/CITATION.cff"
+      }
     ]
   }
 }

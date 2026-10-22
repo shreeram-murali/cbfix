@@ -1,43 +1,98 @@
 import { site } from 'virtual:cbfix-content';
+import type { RasterImage } from '@cbfix/core';
 import { h, clear } from './dom.ts';
 import { fmt } from './content-schema.ts';
 import { createDropzone } from './ui/dropzone.ts';
 import { renderGrid, GRID_VIEWS } from './ui/grid.ts';
-import { loadFigure, UnsupportedFileError, LARGE_IMAGE_PIXELS, type LoadedFigure } from './load.ts';
+import { renderColours, type Overrides } from './ui/colours.ts';
+import { renderControls, type ControlValues } from './ui/controls.ts';
+import { renderReports } from './ui/report.ts';
+import { renderDownloads, figureLabel, type DownloadItem } from './ui/downloads.ts';
+import { noticeText } from './messages.ts';
+import {
+  loadFigure,
+  rasterizeSvg,
+  UnsupportedFileError,
+  LARGE_IMAGE_PIXELS,
+  type LoadedFigure,
+} from './load.ts';
 import { call } from './worker-client.ts';
+import type { AnalysisResult, FixResult } from './worker-protocol.ts';
+import { encodeFigure } from './encode.ts';
 
 interface State {
   figure: LoadedFigure | null;
-  severity: number;
+  analysis: AnalysisResult | null;
+  controls: ControlValues;
+  overrides: Overrides;
+  result: FixResult | null;
+  originalViews: RasterImage[] | null;
+  /** Bumped on every new request so stale results are dropped. */
+  generation: number;
 }
 
 export function mountTool(root: HTMLElement): void {
-  const state: State = { figure: null, severity: 1 };
+  const state: State = {
+    figure: null,
+    analysis: null,
+    controls: { palette: '', strategy: 'similar', grey: 'advisory', severity: 1, mode: 'auto', colormap: '' },
+    overrides: {},
+    result: null,
+    originalViews: null,
+    generation: 0,
+  };
+
   const status = h('p', { class: 'status', role: 'status', 'aria-live': 'polite' });
   const notices = h('div', {});
-  const gridSection = h('section', { class: 'panel', 'aria-labelledby': 'grid-heading', hidden: true });
-  const gridBody = h('div', {});
-  gridSection.append(h('h2', { id: 'grid-heading' }, site.grid.heading), gridBody);
+  const panel = (id: string, title: string) => {
+    const body = h('div', {});
+    const section = h('section', { class: 'panel', 'aria-labelledby': id }, h('h2', { id }, title), body);
+    return { section, body };
+  };
+  const colours = panel('colours-heading', site.colours.heading);
+  const controls = panel('controls-heading', site.controls.heading);
+  const grid = panel('grid-heading', site.grid.heading);
+  const report = panel('report-heading', site.report.heading);
+  const downloads = panel('downloads-heading', site.downloads.heading);
+  const results = h(
+    'div',
+    { class: 'results', hidden: true },
+    h(
+      'div',
+      { class: 'results-layout' },
+      h('div', {}, controls.section, colours.section),
+      h('div', {}, grid.section, report.section),
+    ),
+    downloads.section,
+  );
 
   const setStatus = (text: string, error = false) => {
     status.textContent = text;
     status.classList.toggle('error', error);
   };
+  const fail = (e: unknown) =>
+    setStatus(fmt(site.errors.workerFailed, { message: e instanceof Error ? e.message : String(e) }), true);
 
   async function handleFile(file: Blob, name: string) {
     setStatus(fmt(site.dropzone.loading, { name }));
     clear(notices);
+    const gen = ++state.generation;
+    let fig: LoadedFigure;
     try {
-      state.figure = await loadFigure(file, name);
+      fig = await loadFigure(file, name);
     } catch (e) {
-      const msg =
+      setStatus(
         e instanceof UnsupportedFileError
           ? fmt(site.errors.unsupportedType, { name })
-          : fmt(site.errors.decodeFailed, { name });
-      setStatus(msg, true);
+          : fmt(site.errors.decodeFailed, { name }),
+        true,
+      );
       return;
     }
-    const fig = state.figure;
+    if (gen !== state.generation) return;
+    state.figure = fig;
+    state.overrides = {};
+    state.result = null;
     if (fig.image.width * fig.image.height > LARGE_IMAGE_PIXELS) {
       notices.append(
         h(
@@ -47,25 +102,166 @@ export function mountTool(root: HTMLElement): void {
         ),
       );
     }
-    await refresh();
-  }
-
-  async function refresh() {
-    const fig = state.figure;
-    if (!fig) return;
     setStatus(site.status.analysing);
     try {
-      const { views } = await call('simulateViews', {
-        image: fig.preview,
-        views: GRID_VIEWS,
-        severity: state.severity,
+      if (fig.kind === 'svg') await call('setFigure', { kind: 'svg', svgText: fig.svgText! });
+      else await call('setFigure', { kind: 'raster', image: fig.image, preview: fig.preview });
+      state.analysis = await call('analyze', {});
+      state.originalViews = (
+        await call('simulateViews', {
+          image: fig.preview,
+          views: GRID_VIEWS,
+          severity: state.controls.severity,
+        })
+      ).views;
+    } catch (e) {
+      fail(e);
+      return;
+    }
+    if (gen !== state.generation) return;
+    await runFix();
+  }
+
+  async function runFix() {
+    const fig = state.figure;
+    const analysis = state.analysis;
+    if (!fig || !analysis) return;
+    const gen = ++state.generation;
+    setStatus(site.status.fixing);
+    const overrides: Record<string, string> = {};
+    const preserve: string[] = [];
+    for (const [src, v] of Object.entries(state.overrides)) {
+      if (v === 'keep') preserve.push(src);
+      else overrides[src] = v;
+    }
+    try {
+      const c = state.controls;
+      const result = await call('fix', {
+        palette: c.palette || undefined,
+        strategy: c.strategy,
+        grey: c.grey,
+        severity: c.severity,
+        overrides,
+        preserve,
+        mode: c.mode,
+        colormap: c.colormap || undefined,
       });
-      renderGrid(gridBody, [{ label: site.grid.original, views }]);
-      gridSection.hidden = false;
+      const fixedPreview =
+        fig.kind === 'svg' && result.svg ? await rasterizeSvg(result.svg) : (result.preview ?? fig.preview);
+      const { views } = await call('simulateViews', {
+        image: fixedPreview,
+        views: GRID_VIEWS,
+        severity: c.severity,
+      });
+      if (gen !== state.generation) return;
+      state.result = result;
+      render(views);
       setStatus(site.status.ready);
     } catch (e) {
-      setStatus(fmt(site.errors.workerFailed, { message: (e as Error).message }), true);
+      if (gen === state.generation) fail(e);
     }
+  }
+
+  async function refreshOriginalViews() {
+    if (!state.figure) return;
+    state.originalViews = (
+      await call('simulateViews', {
+        image: state.figure.preview,
+        views: GRID_VIEWS,
+        severity: state.controls.severity,
+      })
+    ).views;
+  }
+
+  function render(fixedViews: RasterImage[]) {
+    const { figure: fig, analysis, result } = state;
+    if (!fig || !analysis || !result) return;
+    results.hidden = false;
+
+    renderControls(
+      controls.body,
+      state.controls,
+      { raster: analysis.kind === 'raster', usedPalette: result.assignment?.paletteId },
+      async (next) => {
+        const severityChanged = next.severity !== state.controls.severity;
+        state.controls = next;
+        if (severityChanged) await refreshOriginalViews();
+        await runFix();
+      },
+    );
+
+    if (result.assignment) {
+      colours.section.hidden = false;
+      renderColours(colours.body, analysis.colors, result.assignment, state.overrides, (next) => {
+        state.overrides = next;
+        void runFix();
+      });
+    } else {
+      colours.section.hidden = true;
+    }
+
+    renderGrid(grid.body, [
+      { label: site.grid.original, views: state.originalViews ?? [] },
+      { label: site.grid.fixed, views: fixedViews },
+    ]);
+
+    clear(report.body);
+    const allNotices = [...analysis.notes, ...result.notices];
+    if (allNotices.length) {
+      report.body.append(
+        h(
+          'div',
+          { class: 'notice' },
+          h('strong', {}, site.report.notesHeading),
+          h(
+            'ul',
+            {},
+            allNotices.map((n) => h('li', {}, noticeText(n))),
+          ),
+        ),
+      );
+    }
+    const reportsBox = h('div', {});
+    report.body.append(reportsBox);
+    if (result.assignment) renderReports(reportsBox, result.assignment.before, result.assignment.after);
+
+    const base = fig.name.replace(/\.[^.]+$/, '');
+    const items: DownloadItem[] = [
+      {
+        label: figureLabel(fig.kind),
+        make: async () => encodeFigure(fig, result, () => call('exportFixed', {}).then((r) => r.image)),
+      },
+      {
+        label: site.downloads.report,
+        make: async () => ({
+          blob: new Blob(
+            [
+              JSON.stringify(
+                {
+                  tool: 'cbfix',
+                  input: fig.name,
+                  analysis,
+                  palette: result.assignment?.paletteId,
+                  mapping: result.assignment?.mapping,
+                  entries: result.assignment?.entries,
+                  before: result.assignment?.before,
+                  after: result.assignment?.after,
+                  notices: allNotices,
+                },
+                null,
+                2,
+              ),
+            ],
+            { type: 'application/json' },
+          ),
+          filename: `${base}_cbfix-report.json`,
+        }),
+      },
+    ];
+    renderDownloads(downloads.body, items, result.snippets, {
+      jpegWarning: fig.kind === 'jpeg',
+      onError: fail,
+    });
   }
 
   root.append(
@@ -81,6 +277,6 @@ export function mountTool(root: HTMLElement): void {
       status,
       notices,
     ),
-    gridSection,
+    results,
   );
 }

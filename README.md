@@ -15,6 +15,10 @@ It comes as a command-line tool and as a web app that runs entirely in your brow
 ## Command line
 
 ```sh
+npx cbfix check figure.svg                     # which colours clash, and for whom (exit code 1 on failure)
+npx cbfix fix figure.svg                       # writes figure_cbsafe.svg (only colour values change)
+npx cbfix fix fig.svg --map "#1f77b4=#0072B2" --snippet matplotlib --report fix.json
+npx cbfix snippet --lang ggplot2               # plotting code for a safe palette
 npx cbfix simulate figure.png                  # contact sheet: typical vision, protan, deutan, tritan, greyscale
 npx cbfix simulate figure.svg --type deutan    # one simulated copy (figure_deutan.png)
 npx cbfix palettes                             # list colour-blind-safe palettes and colormaps

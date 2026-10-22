@@ -168,7 +168,7 @@ export function checkColors(colors: readonly CheckColor[], options: CheckOptions
         vd.sort((x, y) => LEVEL_RANK[y.level] - LEVEL_RANK[x.level] || x.deltaE - y.deltaE);
         const { severityWord, who, de } = describe(vd);
         const message = isAdvisory
-          ? `${names[i]} and ${names[j]} look alike in greyscale (ΔE ${de}). If the figure may be printed in black and white, add markers, line styles or labels.`
+          ? `${names[i]} and ${names[j]} look alike in greyscale (ΔE ${de}).`
           : `${names[i]} and ${names[j]} are ${severityWord} for ${who} (ΔE ${de}).`;
         findings.push({
           kind: 'pair',
@@ -253,7 +253,9 @@ export function formatReportText(report: CheckReport, opts: { title?: string } =
   if (!graded.length) lines.push('  No problems: every pair stays distinguishable in every graded view.');
   for (const f of graded) lines.push(`  [${f.level.toUpperCase()}] ${f.message}`);
   if (advisory.length) {
-    lines.push('  Greyscale (advice only):');
+    lines.push(
+      '  Greyscale (advice only): if the figure may be printed in black and white, add markers, line styles or direct labels.',
+    );
     for (const f of advisory) lines.push(`    - ${f.message}`);
   }
   return lines.join('\n');

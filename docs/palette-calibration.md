@@ -18,7 +18,7 @@ while neutrals are preserved.
 | tol-muted                | 9   | 15.0   | 11.8   | 14.3   | 11.5   | 1.8  | #CC6677 / #AA4499 (tritan) |
 | tol-high-contrast        | 3   | 38.9   | 26.0   | 25.3   | 21.2   | 17.7 | #DDAA33 / #BB5566 (tritan) |
 
-## Best subsets (what assignment picks for a figure with n colours)
+## Best achievable subsets for a figure with n colours
 
 Minimum ΔE over all pairs and all graded views (protan, deutan, tritan) for the best n-subset of the candidates.
 

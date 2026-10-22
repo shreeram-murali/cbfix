@@ -104,7 +104,7 @@ for (const p of PALETTES) {
 }
 out.push('');
 
-out.push('## Best subsets (what assignment picks for a figure with n colours)');
+out.push('## Best achievable subsets for a figure with n colours');
 out.push('');
 out.push(
   'Minimum ΔE over all pairs and all graded views (protan, deutan, tritan) for the best n-subset of the candidates.',

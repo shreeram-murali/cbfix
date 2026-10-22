@@ -1,0 +1,185 @@
+import { writeFile } from 'node:fs/promises';
+import { basename, extname } from 'node:path';
+import {
+  assignColors,
+  getPalette,
+  mappingToRgb,
+  parseRgb,
+  recolorSvg,
+  snippet,
+  SNIPPET_LANGS,
+  toHex,
+  type Assignment,
+  type GreyMode,
+  type Notice,
+  type SnippetLang,
+  type Strategy,
+} from '@cbfix/core';
+import { analyze, resolveBackground, type Analysis } from '../analyze.ts';
+import { derivedPath, exists } from '../io.ts';
+import { expandInputs, label, reportText, swatch } from '../format.ts';
+
+export interface FixCliOptions {
+  output?: string;
+  outdir?: string;
+  inPlace?: boolean;
+  palette?: string;
+  colormap?: string;
+  mode: string;
+  map: string[];
+  preserve?: string;
+  strategy: Strategy;
+  report?: string;
+  snippet?: string;
+  background?: string;
+  grey: GreyMode;
+  warn: string;
+  fail: string;
+  severity: string;
+  force?: boolean;
+}
+
+/** Collect repeated `--map "#src=#dst"` options. */
+export function collectMap(value: string, previous: string[] = []): string[] {
+  return [
+    ...previous,
+    ...value
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  ];
+}
+
+export function parseOverrides(pairs: string[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const pair of pairs) {
+    const [src, dst, extra] = pair.split('=');
+    if (!src || !dst || extra !== undefined)
+      throw new Error(`--map expects "#source=#target", got "${pair}"`);
+    out[toHex(parseRgb(src.trim()))] = toHex(parseRgb(dst.trim()));
+  }
+  return out;
+}
+
+export interface FixResult {
+  input: string;
+  output: string;
+  kind: string;
+  assignment?: Assignment;
+  notes: Notice[];
+  warnings: Notice[];
+}
+
+function outputPath(input: string, opts: FixCliOptions, count: number): string {
+  if (opts.inPlace) return input;
+  if (opts.output) {
+    if (count > 1) throw new Error('-o/--output works with one input; use --outdir for several');
+    return opts.output;
+  }
+  return derivedPath(input, '_cbsafe', { outdir: opts.outdir });
+}
+
+export async function fixFile(input: string, opts: FixCliOptions, count = 1): Promise<FixResult> {
+  const a: Analysis = await analyze(input);
+  const out = outputPath(input, opts, count);
+  if (out === input && !opts.inPlace)
+    throw new Error(`${input}: refusing to overwrite the input (use --in-place)`);
+  if (!opts.force && !opts.inPlace && (await exists(out)) && out !== input) {
+    // Overwriting a previous cbfix output is expected; anything else needs --force.
+    if (!basename(out).includes('_cbsafe')) throw new Error(`${out} exists (use --force to overwrite)`);
+  }
+  if (opts.palette) getPalette(opts.palette); // validate early
+
+  const preserve = opts.preserve
+    ? opts.preserve
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [];
+  const assignment = assignColors(a.sources, {
+    palette: opts.palette,
+    strategy: opts.strategy,
+    overrides: parseOverrides(opts.map),
+    preserve,
+    background: resolveBackground(opts.background, a.background),
+    grey: opts.grey,
+    warn: Number(opts.warn),
+    fail: Number(opts.fail),
+    severity: Number(opts.severity),
+  });
+
+  if (a.kind === 'svg') {
+    if (extname(out).toLowerCase() !== '.svg') throw new Error(`${out}: SVG input must be written as .svg`);
+    const { svg } = recolorSvg(a.svg, mappingToRgb(assignment.mapping), a.extraction.occurrences);
+    await writeFile(out, svg);
+  } else {
+    throw new Error(`${input}: raster fixing is not supported yet`);
+  }
+  return { input, output: out, kind: a.kind, assignment, notes: a.notes, warnings: assignment.warnings };
+}
+
+function printResult(r: FixResult): void {
+  const as = r.assignment;
+  console.log(`\n${r.input} → ${r.output}`);
+  if (as) {
+    const palette = getPalette(as.paletteId);
+    console.log(`  Palette: ${palette.name}   Strategy: ${as.strategy}`);
+    for (const e of as.entries) {
+      const why = e.reason === 'preserved' ? '(kept)' : e.reason === 'override' ? '(your choice)' : '';
+      if (e.reason === 'preserved' && e.neutral) continue;
+      console.log(`    ${swatch(e.source)}${e.source}  →  ${swatch(e.target)}${e.target} ${why}`);
+    }
+    const kept = as.entries.filter((e) => e.reason === 'preserved' && e.neutral).length;
+    if (kept) console.log(`    (${kept} neutral colour${kept > 1 ? 's' : ''} kept: black, white, greys)`);
+    console.log(`  Before: ${label(as.before.verdict)}   After: ${label(as.after.verdict)}`);
+    if (as.after.findings.length) console.log(reportText(as.after, '  '));
+  }
+  for (const w of r.warnings) console.log(`  Warning: ${w.message}`);
+  for (const n of r.notes) console.log(`  Note: ${n.message}`);
+}
+
+export async function fixCommand(inputs: string[], opts: FixCliOptions): Promise<void> {
+  if (opts.snippet && !SNIPPET_LANGS.some((l) => l.id === opts.snippet)) {
+    throw new Error(`--snippet must be one of ${SNIPPET_LANGS.map((l) => l.id).join(', ')}`);
+  }
+  const files = await expandInputs(inputs);
+  const results: FixResult[] = [];
+  for (const f of files) {
+    const r = await fixFile(f, opts, files.length);
+    results.push(r);
+    printResult(r);
+  }
+  if (opts.report) {
+    const data = results.map((r) => ({
+      input: r.input,
+      output: r.output,
+      palette: r.assignment?.paletteId,
+      mapping: r.assignment?.mapping,
+      entries: r.assignment?.entries,
+      before: r.assignment?.before,
+      after: r.assignment?.after,
+      warnings: r.warnings,
+      notes: r.notes,
+    }));
+    await writeFile(opts.report, JSON.stringify(data.length === 1 ? data[0] : data, null, 2));
+    console.log(`\nWrote report ${opts.report}`);
+  }
+  if (opts.snippet) {
+    const first = results.find((r) => r.assignment);
+    if (first?.assignment) {
+      const colors = first.assignment.entries
+        .filter((e) => e.reason !== 'preserved')
+        .map((e) => e.target.toUpperCase());
+      console.log(
+        `\n${snippet(opts.snippet as SnippetLang, { colors, paletteName: getPalette(first.assignment.paletteId).name })}`,
+      );
+    }
+  }
+  if (results.length > 1) {
+    console.log('\nSummary');
+    for (const r of results) {
+      const v = r.assignment?.after.verdict ?? 'pass';
+      console.log(`  ${label(v)}  ${basename(r.input).padEnd(40)} → ${basename(r.output)}`);
+    }
+  }
+}

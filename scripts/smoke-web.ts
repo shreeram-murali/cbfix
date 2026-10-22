@@ -9,7 +9,7 @@
  * another origin (the site must make no external requests).
  */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
@@ -44,6 +44,9 @@ await new Promise<void>((res, rej) => {
   });
 });
 
+const downloadDir = resolve(root, 'fixtures/out/web-downloads');
+rmSync(downloadDir, { recursive: true, force: true });
+mkdirSync(downloadDir, { recursive: true });
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-first-run'] });
 let failures = 0;
 mkdirSync(resolve(root, 'fixtures/out'), { recursive: true });
@@ -77,7 +80,42 @@ try {
         timeout: 60000,
       },
     );
-    const statusText = await page.$eval('.status', (el) => el.textContent);
+    let statusText = await page.$eval('.status', (el) => el.textContent);
+
+    // Interact: override the first detected colour with the last palette option, wait for the re-fix.
+    const select = await page.$('.colour-row select');
+    if (select && /Done/.test(statusText ?? '')) {
+      const value = await select.evaluate((el) => {
+        const opts = [...(el as HTMLSelectElement).options].filter((o) => o.value.startsWith('#'));
+        return opts[opts.length - 1]!.value;
+      });
+      await page.evaluate(() => (document.querySelector('.status')!.textContent = ''));
+      await select.select(value);
+      await page.waitForFunction(
+        () => /Done|wrong/.test(document.querySelector('.status')?.textContent ?? ''),
+        {
+          timeout: 60000,
+        },
+      );
+      const shown = await page.$eval('.colour-row .meta code', (el) => el.textContent);
+      if (!shown?.endsWith(value)) errors.push(`override not applied: expected → ${value}, got "${shown}"`);
+      statusText = await page.$eval('.status', (el) => el.textContent);
+    }
+
+    // Download the fixed figure.
+    const cdp = await page.createCDPSession();
+    await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir });
+    const before = new Set(readdirSync(downloadDir));
+    await page.click('.downloads button');
+    const start = Date.now();
+    let downloaded: string | undefined;
+    while (Date.now() - start < 30000 && !downloaded) {
+      await new Promise((r) => setTimeout(r, 200));
+      downloaded = readdirSync(downloadDir).find((f) => !before.has(f) && !f.endsWith('.crdownload'));
+    }
+    if (!downloaded) errors.push('download did not complete');
+    else
+      console.log(`     downloaded ${downloaded} (${statSync(resolve(downloadDir, downloaded)).size} bytes)`);
     const shot = resolve(root, `fixtures/out/web-${basename(fixture).replace(/\.\w+$/, '')}.png`);
     await page.screenshot({ path: shot as `${string}.png`, fullPage: true });
     const ok = /Done/.test(statusText ?? '') && !errors.length && !external.length;

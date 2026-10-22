@@ -18,7 +18,7 @@
     "preview": "npm run preview -w @cbfix/web",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc -p packages/core && tsc -p packages/cli && tsc -p apps/web && tsc -p scripts",
+    "typecheck": "tsc -p packages/core && tsc -p packages/core/tsconfig.test.json && tsc -p packages/cli && tsc -p apps/web && tsc -p scripts",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "cbfix": "tsx packages/cli/src/index.ts",

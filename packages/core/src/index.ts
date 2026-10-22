@@ -1,6 +1,7 @@
 /** Public API of @cbfix/core. Pure TypeScript: no DOM, no Node, no runtime dependencies. */
 export const VERSION = '0.1.0';
 
+export * from './notice.ts';
 export * from './color/types.ts';
 export * from './color/srgb.ts';
 export * from './color/oklab.ts';
@@ -16,3 +17,9 @@ export * from './palettes/categorical.ts';
 export * from './palettes/colormaps.ts';
 
 export * from './check/index.ts';
+
+export * from './extract/svg.ts';
+export * from './recolor/svg.ts';
+export * from './assign/index.ts';
+export * from './snippets/index.ts';
+export * from './io/dpi.ts';
