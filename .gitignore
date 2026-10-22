@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+.vite/
+# Real figures for manual testing stay local
+fixtures/real/*
+!fixtures/real/README.md
+# Outputs from running the CLI on fixtures
+fixtures/out/

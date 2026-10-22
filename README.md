@@ -1,0 +1,49 @@
+# cbfix
+
+**Check and fix scientific figures for colour-blind readers.**
+
+cbfix takes a figure (a matplotlib/ggplot/MATLAB plot, a heatmap, a microscopy overlay) and:
+
+1. **Simulates** how it looks with protanopia, deuteranopia, tritanopia and in greyscale.
+2. **Checks** which colours become hard to tell apart, and for whom.
+3. **Fixes** it: recolours it with a palette that works for all common colour-vision deficiencies at once.
+
+It comes as a command-line tool and as a web app that runs entirely in your browser (nothing is uploaded).
+
+> Status: under active development. See [PLAN.md](PLAN.md) for the roadmap.
+
+## Development
+
+Everything installs into the project's own `node_modules`; nothing is installed globally.
+
+```sh
+nvm use            # Node version from .nvmrc (optional; Node ≥ 20.19 works)
+npm install
+npm test           # unit tests
+npm run dev        # web app at http://localhost:5173/colorblind-cnv/
+npm run cbfix -- --help   # CLI from source
+```
+
+See [CLAUDE.md](CLAUDE.md) for the full command list and repo layout.
+
+## Editing the website text
+
+All text on the website lives in the [`content/`](content/) folder, so you can change it without touching code,
+including directly on github.com (open a file, click the pencil icon, commit). The site redeploys automatically
+when changes reach `main`.
+
+| File                  | What it controls                                      |
+| --------------------- | ----------------------------------------------------- |
+| `content/site.json`   | Title, tagline, button labels, messages, footer links |
+| `content/pages/*.md`  | The About, How it works, FAQ and Privacy pages        |
+| `content/palettes.md` | The description shown next to each palette            |
+
+- **Pages** are Markdown with a short header (front-matter): `title`, `navLabel` (text in the menu) and `order`
+  (position in the menu). Add a new `.md` file to add a page.
+- **`site.json`**: change the text between the quotes. Words in braces like `{name}` are filled in by the app; keep
+  them. Every key must stay present: if one is missing or empty the build fails with a message naming it, rather
+  than showing a blank on the site.
+
+## Licence and citation
+
+MIT. If cbfix helps your paper, please cite it (see [CITATION.cff](CITATION.cff)).

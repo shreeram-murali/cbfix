@@ -1,0 +1,129 @@
+{
+  "title": "cbfix",
+  "tagline": "Check and fix your figures for colour-blind readers. Everything happens in your browser.",
+  "metaDescription": "Check scientific figures for colour-vision deficiency and recolour them with palettes that work for protanopes, deuteranopes and tritanopes at once. Runs entirely in your browser.",
+  "skipToContent": "Skip to main content",
+  "nav": {
+    "tool": "Tool",
+    "label": "Site"
+  },
+  "theme": {
+    "label": "Colour theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "privacyNotice": "Your figure never leaves your computer. It is processed in this browser tab and nothing is uploaded.",
+  "dropzone": {
+    "heading": "Load a figure",
+    "prompt": "Drop a figure here",
+    "button": "Choose a file…",
+    "pasteHint": "or paste an image with Ctrl+V / ⌘V",
+    "formats": "SVG, PNG, JPEG, TIFF or WebP",
+    "loading": "Loading {name}…",
+    "tryExample": "Try an example figure"
+  },
+  "errors": {
+    "unsupportedType": "Sorry, {name} isn't a format cbfix can read. Try SVG, PNG, JPEG, TIFF or WebP.",
+    "decodeFailed": "Couldn't read {name}. The file may be damaged or in an unusual format.",
+    "workerFailed": "Something went wrong while processing the figure: {message}",
+    "noImageInClipboard": "There's no image on the clipboard.",
+    "largeImage": "This is a large image ({megapixels} megapixels). Previews use a smaller copy; the downloaded figure is processed at full size and may take a moment."
+  },
+  "colours": {
+    "heading": "Detected colours",
+    "intro": "Each colour found in the figure, and what it will become. Change any replacement, or keep a colour as it is.",
+    "none": "No distinct colours were found. The figure may be greyscale already.",
+    "share": "{percent}% of coloured area",
+    "uses": "used {count}×",
+    "replacement": "Replacement for {hex}",
+    "keep": "Keep",
+    "keepLabel": "Keep {hex} unchanged",
+    "custom": "Custom colour…",
+    "preserved": "kept (neutral)",
+    "override": "your choice",
+    "resetOverrides": "Reset my changes"
+  },
+  "controls": {
+    "heading": "Options",
+    "palette": "Palette",
+    "strategy": "Match colours by",
+    "strategySimilar": "Similar hue (keeps blue bluish)",
+    "strategyFrequency": "Most-used first",
+    "strategyOrder": "Order of appearance",
+    "mode": "Figure type",
+    "modeAuto": "Detect automatically",
+    "modeCategorical": "Distinct colours (lines, bars, groups)",
+    "modeContinuous": "Colour scale (heatmap, colormap)",
+    "modeDaltonize": "Photo: daltonize",
+    "modeSwapRg": "Microscopy: red → magenta",
+    "colormap": "Replacement colour scale",
+    "greyStrict": "Also require colours to differ in greyscale (for print)",
+    "severity": "Simulation severity"
+  },
+  "grid": {
+    "heading": "How it looks",
+    "original": "Original",
+    "fixed": "Fixed",
+    "normal": "Typical colour vision",
+    "protan": "Protanopia",
+    "deutan": "Deuteranopia",
+    "tritan": "Tritanopia",
+    "grey": "Greyscale",
+    "enlarge": "Enlarge: {row}, {view}",
+    "close": "Close",
+    "tritanNote": "Tritanopia simulation is less well validated than protanopia and deuteranopia.",
+    "sliderLabel": "Drag to compare original and fixed",
+    "compare": "Compare before and after"
+  },
+  "report": {
+    "heading": "Check report",
+    "original": "Original figure",
+    "fixed": "Fixed figure",
+    "pass": "Pass",
+    "warn": "Warning",
+    "fail": "Fail",
+    "noProblems": "No problems found: every pair of colours stays distinguishable in every view.",
+    "pairMessage": "{a} and {b} are {severity} for {viewers} (ΔE {deltaE}).",
+    "backgroundMessage": "{a} is {severity} from the background for {viewers} (ΔE {deltaE}).",
+    "contrastMessage": "{a} has low contrast against the background ({ratio}:1). Fine for large filled areas, hard to see as thin lines or small markers.",
+    "greyHeading": "For greyscale printing",
+    "greyAdvice": "These colours differ only in hue. If the figure may be printed in black and white, add markers, line styles or direct labels.",
+    "detected": "Detected: {kind} ({confidence}% confidence).",
+    "kindCategorical": "distinct colours",
+    "kindContinuous": "a colour scale",
+    "kindPhotographic": "a photo or microscopy image",
+    "kindMixed": "a mix of distinct colours and other content",
+    "unexplained": "{percent}% of coloured pixels didn't match any detected colour and were left unchanged."
+  },
+  "downloads": {
+    "heading": "Download",
+    "figure": "Fixed figure ({format})",
+    "contactSheet": "Simulation contact sheet (PNG)",
+    "report": "Check report (JSON)",
+    "snippets": "Fix it at the source: plotting code",
+    "copy": "Copy",
+    "copied": "Copied",
+    "jpegWarning": "JPEG is lossy: re-saving adds a little compression noise. Use PNG or SVG for publication if you can."
+  },
+  "status": {
+    "analysing": "Analysing figure…",
+    "fixing": "Recolouring…",
+    "ready": "Done."
+  },
+  "views": {
+    "normal": "typical colour vision",
+    "protan": "protanopes",
+    "deutan": "deuteranopes",
+    "tritan": "tritanopes",
+    "grey": "greyscale"
+  },
+  "pageBack": "← Back to the tool",
+  "footer": {
+    "text": "cbfix is free and open source (MIT). Palettes by Okabe & Ito and Paul Tol; simulation after Machado, Oliveira & Fernandes (2009).",
+    "links": [
+      { "label": "Source code", "href": "https://github.com/OWNER/colorblind-cnv" },
+      { "label": "How to cite", "href": "https://github.com/OWNER/colorblind-cnv/blob/main/CITATION.cff" }
+    ]
+  }
+}

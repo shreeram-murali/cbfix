@@ -1,0 +1,39 @@
+{
+  "name": "cbfix",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Check and fix scientific figures for colour-vision deficiency (protan, deutan, tritan) from the command line",
+  "license": "MIT",
+  "keywords": [
+    "colorblind",
+    "color-vision-deficiency",
+    "accessibility",
+    "matplotlib",
+    "ggplot2",
+    "figures",
+    "okabe-ito",
+    "viridis"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OWNER/colorblind-cnv.git",
+    "directory": "packages/cli"
+  },
+  "bin": {
+    "cbfix": "dist/cbfix.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "build": "tsup"
+  },
+  "dependencies": {
+    "commander": "^15.0.0",
+    "sharp": "^0.35.5"
+  }
+}
