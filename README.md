@@ -12,6 +12,20 @@ It comes as a command-line tool and as a web app that runs entirely in your brow
 
 > Status: under active development. See [PLAN.md](PLAN.md) for the roadmap.
 
+## Command line
+
+```sh
+npx cbfix simulate figure.png                  # contact sheet: typical vision, protan, deutan, tritan, greyscale
+npx cbfix simulate figure.svg --type deutan    # one simulated copy (figure_deutan.png)
+npx cbfix palettes                             # list colour-blind-safe palettes and colormaps
+```
+
+(Until the package is published, run it from this repo with `npm run cbfix -- <args>`.)
+
+Simulation follows Machado, Oliveira & Fernandes (2009). The tritanopia model is less well validated than
+protanopia/deuteranopia. Default check thresholds were calibrated against the shipped palettes; see
+[docs/palette-calibration.md](docs/palette-calibration.md).
+
 ## Development
 
 Everything installs into the project's own `node_modules`; nothing is installed globally.
@@ -22,6 +36,8 @@ npm install
 npm test           # unit tests
 npm run dev        # web app at http://localhost:5173/colorblind-cnv/
 npm run cbfix -- --help   # CLI from source
+npm run fixtures   # regenerate test figures in fixtures/
+npm run smoke:web  # browser smoke test with your local Chrome (after npm run build)
 ```
 
 See [CLAUDE.md](CLAUDE.md) for the full command list and repo layout.

@@ -1,2 +1,18 @@
-/** Public API of @cbfix/core. */
+/** Public API of @cbfix/core. Pure TypeScript: no DOM, no Node, no runtime dependencies. */
 export const VERSION = '0.1.0';
+
+export * from './color/types.ts';
+export * from './color/srgb.ts';
+export * from './color/oklab.ts';
+export * from './color/lab.ts';
+export * from './color/ciede2000.ts';
+export * from './color/parse.ts';
+export { NAMED_COLORS } from './color/named.ts';
+
+export * from './simulate/index.ts';
+export { machadoMatrix } from './simulate/machado.ts';
+
+export * from './palettes/categorical.ts';
+export * from './palettes/colormaps.ts';
+
+export * from './check/index.ts';

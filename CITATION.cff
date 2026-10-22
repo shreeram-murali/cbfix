@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use cbfix to check or fix figures in your work, please cite it as below."
-title: "cbfix: colour-vision-deficiency checker and fixer for scientific figures"
+message: 'If you use cbfix to check or fix figures in your work, please cite it as below.'
+title: 'cbfix: colour-vision-deficiency checker and fixer for scientific figures'
 type: software
 authors:
   - family-names: Murali
@@ -8,7 +8,7 @@ authors:
 version: 0.1.0
 date-released: 2026-10-22
 license: MIT
-repository-code: "https://github.com/OWNER/colorblind-cnv"
+repository-code: 'https://github.com/OWNER/colorblind-cnv'
 keywords:
   - colour vision deficiency
   - colorblind
@@ -17,7 +17,7 @@ keywords:
   - data visualisation
 references:
   - type: article
-    title: "A Physiologically-based Model for Simulation of Color Vision Deficiency"
+    title: 'A Physiologically-based Model for Simulation of Color Vision Deficiency'
     authors:
       - family-names: Machado
         given-names: Gustavo M.
@@ -25,7 +25,7 @@ references:
         given-names: Manuel M.
       - family-names: Fernandes
         given-names: Leandro A. F.
-    journal: "IEEE Transactions on Visualization and Computer Graphics"
+    journal: 'IEEE Transactions on Visualization and Computer Graphics'
     volume: 15
     issue: 6
     start: 1291
@@ -33,7 +33,7 @@ references:
     year: 2009
     doi: 10.1109/TVCG.2009.113
   - type: generic
-    title: "Color Universal Design (CUD): How to make figures and presentations that are friendly to colorblind people"
+    title: 'Color Universal Design (CUD): How to make figures and presentations that are friendly to colorblind people'
     authors:
       - family-names: Okabe
         given-names: Masataka
@@ -41,7 +41,7 @@ references:
         given-names: Kei
     year: 2008
   - type: report
-    title: "Colour Schemes"
+    title: 'Colour Schemes'
     authors:
       - family-names: Tol
         given-names: Paul
