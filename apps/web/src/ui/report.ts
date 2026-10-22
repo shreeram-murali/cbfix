@@ -1,7 +1,8 @@
 import { site } from 'virtual:cbfix-content';
-import type { CheckReport, Finding, Verdict } from '@cbfix/core';
+import type { CheckReport, ColormapReport, Finding, Verdict } from '@cbfix/core';
 import { h, clear } from '../dom.ts';
-import { findingText } from '../messages.ts';
+import { findingText, colormapFindingText } from '../messages.ts';
+import { fmt } from '../content-schema.ts';
 
 const GLYPH: Record<Verdict | 'info', string> = { pass: '✓', warn: '!', fail: '✕', info: 'i' };
 
@@ -74,6 +75,49 @@ export function renderReports(container: HTMLElement, before: CheckReport, after
       { class: 'report-columns' },
       reportCard(site.report.original, before),
       after ? reportCard(site.report.fixed, after) : null,
+    ),
+  );
+}
+
+function colormapCard(title: string, rep: ColormapReport): HTMLElement {
+  return h(
+    'div',
+    { class: 'report-card' },
+    h('h3', {}, title, badge(rep.verdict)),
+    h('p', {}, h('strong', {}, fmt(site.report.colormapTitle, { name: rep.name }))),
+    rep.findings.length
+      ? h(
+          'ul',
+          { class: 'plain' },
+          rep.findings.map((f) =>
+            h(
+              'li',
+              { class: 'finding' },
+              h(
+                'span',
+                { class: `level ${f.level}` },
+                f.level === 'fail' ? site.report.fail : site.report.warn,
+              ),
+              h('span', {}, colormapFindingText(f)),
+            ),
+          ),
+        )
+      : h('p', {}, site.report.colormapOk),
+  );
+}
+
+export function renderColormapReports(
+  container: HTMLElement,
+  before: ColormapReport,
+  after: ColormapReport,
+): void {
+  clear(container);
+  container.append(
+    h(
+      'div',
+      { class: 'report-columns' },
+      colormapCard(site.report.original, before),
+      colormapCard(site.report.fixed, after),
     ),
   );
 }

@@ -10,17 +10,17 @@ import {
   getPalette,
   snippet,
   SNIPPET_LANGS,
-  extractRasterColors,
-  classifyRaster,
-  rasterNotices,
-  recolorRaster,
-  anchorsFromMapping,
+  analyzeRasterImage,
+  planRasterFix,
+  applyRasterFix,
   notice,
-  type RasterExtraction,
+  toHex,
   type RGB,
   type SvgExtraction,
   type RasterImage,
   type Assignment,
+  type RasterAnalysis,
+  type RasterFixPlan,
 } from '@cbfix/core';
 import type {
   AnalysisResult,
@@ -42,22 +42,22 @@ interface RasterFigure {
   kind: 'raster';
   image: RasterImage;
   preview: RasterImage;
-  extraction?: RasterExtraction;
-  /** Mapping from the last fix, reused by exportFixed. */
-  lastMapping?: Record<string, string> | null;
+  analysis?: RasterAnalysis;
+  /** Plan from the last fix, reused by exportFixed. */
+  plan?: RasterFixPlan;
 }
 
 let figure: SvgFigure | RasterFigure | null = null;
 let analysis: AnalysisResult | null = null;
 
+function hexToRgb(hex: string): RGB {
+  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as RGB;
+}
+
 function svgBackground(ex: SvgExtraction): RGB {
   const first = ex.occurrences.find((o) => o.property === 'fill' && o.parsed.kind === 'color');
   if (first && first.parsed.kind === 'color' && isNeutral(first.parsed.rgb)) return first.parsed.rgb;
   return [255, 255, 255];
-}
-
-function hexToRgb(hex: string): RGB {
-  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as RGB;
 }
 
 function makeSnippets(assignment: Assignment | null, colormap?: string): FixResult['snippets'] {
@@ -76,14 +76,16 @@ function requireFigure() {
   return figure;
 }
 
+const progress = (label: string) => (fraction: number) =>
+  ctx.postMessage({ type: 'progress', fraction, label } satisfies WorkerResponse);
+
 const handlers: { [K in keyof RequestMap]: (params: RequestMap[K]['params']) => RequestMap[K]['result'] } = {
   setFigure(params) {
     analysis = null;
-    if (params.kind === 'svg') {
-      figure = { kind: 'svg', svgText: params.svgText, extraction: extractSvgColors(params.svgText) };
-    } else {
-      figure = { kind: 'raster', image: params.image, preview: params.preview };
-    }
+    figure =
+      params.kind === 'svg'
+        ? { kind: 'svg', svgText: params.svgText, extraction: extractSvgColors(params.svgText) }
+        : { kind: 'raster', image: params.image, preview: params.preview };
     return { ok: true };
   },
 
@@ -101,29 +103,25 @@ const handlers: { [K in keyof RequestMap]: (params: RequestMap[K]['params']) => 
           neutral: isNeutral(c.rgb),
           roles: c.roles,
         })),
-        background: (() => {
-          const [r, g, b] = svgBackground(fig.extraction).map((v) => Math.round(v));
-          return `#${[r, g, b].map((v) => v!.toString(16).padStart(2, '0')).join('')}`;
-        })(),
+        background: toHex(svgBackground(fig.extraction)),
         notes: fig.extraction.notes,
       };
       return analysis;
     }
-    const extraction = extractRasterColors(fig.image);
-    fig.extraction = extraction;
-    const cls = classifyRaster(extraction);
-    const toHex = (rgb: RGB) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+    const a = analyzeRasterImage(fig.image);
+    fig.analysis = a;
+    const best = a.detection.best;
     analysis = {
       kind: 'raster',
       colors: [
-        ...extraction.clusters.map((c) => ({
+        ...a.extraction.clusters.map((c) => ({
           hex: c.hex,
           weight: c.count,
           share: c.share,
           neutral: false,
           roles: [],
         })),
-        ...extraction.neutrals.map((n) => ({
+        ...a.extraction.neutrals.map((n) => ({
           hex: n.hex,
           weight: n.count,
           share: 0,
@@ -131,11 +129,11 @@ const handlers: { [K in keyof RequestMap]: (params: RequestMap[K]['params']) => 
           roles: [],
         })),
       ],
-      background: toHex(extraction.background),
-      notes: rasterNotices(extraction, cls),
-      figureKind: cls.kind,
-      confidence: cls.confidence,
-      colormap: null,
+      background: toHex(a.extraction.background),
+      notes: a.notices,
+      figureKind: a.classification.kind,
+      confidence: a.classification.confidence,
+      colormap: best ? { id: best.id, name: best.name, explained: best.explained } : null,
     };
     return analysis;
   },
@@ -143,19 +141,20 @@ const handlers: { [K in keyof RequestMap]: (params: RequestMap[K]['params']) => 
   fix(params: FixParams) {
     const fig = requireFigure();
     if (!analysis) throw new Error('Figure not analysed');
-    const assignment = assignColors(
-      analysis.colors.map((c) => ({ rgb: hexToRgb(c.hex), weight: c.weight })),
-      {
-        palette: params.palette || undefined,
-        strategy: params.strategy,
-        overrides: params.overrides,
-        preserve: params.preserve,
-        background: hexToRgb(analysis.background),
-        grey: params.grey,
-        severity: params.severity,
-      },
-    );
+    const assignOptions = {
+      palette: params.palette || undefined,
+      strategy: params.strategy,
+      overrides: params.overrides,
+      preserve: params.preserve,
+      background: hexToRgb(analysis.background),
+      grey: params.grey,
+      severity: params.severity,
+    };
     if (fig.kind === 'svg') {
+      const assignment = assignColors(
+        analysis.colors.map((c) => ({ rgb: hexToRgb(c.hex), weight: c.weight })),
+        assignOptions,
+      );
       const { svg } = recolorSvg(fig.svgText, mappingToRgb(assignment.mapping), fig.extraction.occurrences);
       return {
         mode: 'categorical',
@@ -165,47 +164,45 @@ const handlers: { [K in keyof RequestMap]: (params: RequestMap[K]['params']) => 
         snippets: makeSnippets(assignment),
       };
     }
-    const ex = fig.extraction!;
-    const mode =
-      params.mode === 'auto' ? (analysis.figureKind === 'photographic' ? null : 'categorical') : params.mode;
-    if (mode === null) {
-      fig.lastMapping = null;
-      return {
-        mode: 'auto',
-        assignment: null,
-        preview: fig.preview,
-        notices: [
-          notice(
-            'not-recoloured',
-            {},
-            'The figure was not recoloured. Choose a figure type under Options to try anyway.',
-          ),
-        ],
-        snippets: {},
-      };
+    const plan = planRasterFix(fig.analysis!, {
+      ...assignOptions,
+      mode: params.mode,
+      colormap: params.colormap,
+    });
+    fig.plan = plan;
+    const notices = [...plan.notices];
+    if (plan.mode === 'none' && params.mode === 'auto' && analysis.figureKind === 'photographic') {
+      notices.push(
+        notice(
+          'not-recoloured',
+          {},
+          'The figure was not recoloured. Choose a figure type under Options to try anyway.',
+        ),
+      );
     }
-    if (mode !== 'categorical') throw new Error(`Mode "${mode}" is not available yet`);
-    fig.lastMapping = assignment.mapping;
-    const r = recolorRaster(fig.preview, anchorsFromMapping(ex, assignment.mapping));
+    const r = applyRasterFix(fig.preview, fig.analysis!, plan);
     return {
-      mode: 'categorical',
-      assignment,
+      mode: plan.mode === 'none' ? 'auto' : plan.mode,
+      assignment: plan.assignment,
       preview: r.image,
       unexplained: r.unexplained,
-      notices: assignment.warnings,
-      snippets: makeSnippets(assignment),
+      colormap: plan.colormap
+        ? {
+            from: plan.colormap.from,
+            to: plan.colormap.to,
+            before: plan.colormap.before,
+            after: plan.colormap.after,
+          }
+        : null,
+      notices,
+      snippets: makeSnippets(plan.assignment, plan.colormap?.to),
     };
   },
 
   exportFixed() {
     const fig = requireFigure();
-    if (fig.kind !== 'raster' || !fig.extraction) throw new Error('No raster figure loaded');
-    if (!fig.lastMapping) return { image: { ...fig.image, data: new Uint8ClampedArray(fig.image.data) } };
-    const r = recolorRaster(fig.image, anchorsFromMapping(fig.extraction, fig.lastMapping), {
-      onProgress: (fraction) =>
-        ctx.postMessage({ type: 'progress', fraction, label: 'export' } satisfies WorkerResponse),
-    });
-    return { image: r.image };
+    if (fig.kind !== 'raster' || !fig.analysis || !fig.plan) throw new Error('No raster figure loaded');
+    return { image: applyRasterFix(fig.image, fig.analysis, fig.plan, progress('export')).image };
   },
 
   simulateViews({ image, views, severity }) {

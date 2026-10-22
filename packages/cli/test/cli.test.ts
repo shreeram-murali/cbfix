@@ -30,7 +30,7 @@ describe('cbfix CLI (end to end)', () => {
   it('check --json prints a parseable report', async () => {
     const r = await run(['check', '--json', fixture('png/bar-matplotlib-72dpi.png')]);
     const json = JSON.parse(r.stdout);
-    expect(json.report.verdict).toBe('fail');
+    expect(json.verdict).toBe('fail');
     expect(json.report.colors).toHaveLength(5);
   });
 

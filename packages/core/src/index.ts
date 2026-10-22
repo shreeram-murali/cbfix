@@ -26,3 +26,6 @@ export * from './io/dpi.ts';
 export * from './extract/raster.ts';
 export * from './recolor/raster.ts';
 export * from './classify/index.ts';
+export * from './colormap/index.ts';
+export * from './photo/index.ts';
+export * from './pipeline/raster.ts';

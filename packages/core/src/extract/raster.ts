@@ -50,6 +50,8 @@ export interface RasterExtraction {
   /** Neutral anchors (background, black, greys), largest first. */
   neutrals: RasterCluster[];
   background: RGB;
+  /** The most frequent chromatic colours with sampled counts (for colormap detection). */
+  topChromatic: { rgb: RGB; count: number }[];
   /** Fractions of sampled opaque pixels. */
   stats: {
     neutral: number;
@@ -265,6 +267,7 @@ export function extractRasterColors(
     clusters,
     neutrals,
     background,
+    topChromatic: chromaticColours.slice(0, 4000).map((c) => ({ rgb: c.rgb, count: c.count })),
     stats: {
       neutral: sampled ? neutralTotal / sampled : 0,
       chromatic: sampled ? chromaticTotal / sampled : 0,

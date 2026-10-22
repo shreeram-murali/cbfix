@@ -1,5 +1,14 @@
 /** Messages between the UI thread and the processing worker. */
-import type { Assignment, Notice, RasterImage, SnippetLang, Strategy, ViewType, GreyMode } from '@cbfix/core';
+import type {
+  Assignment,
+  ColormapReport,
+  Notice,
+  RasterImage,
+  SnippetLang,
+  Strategy,
+  ViewType,
+  GreyMode,
+} from '@cbfix/core';
 
 export interface SourceInfo {
   hex: string;
@@ -46,7 +55,7 @@ export interface FixResult {
   /** Raster: fraction of coloured pixels left unchanged. */
   unexplained?: number;
   /** Continuous mode: source → target colormap. */
-  colormap?: { from: string; to: string } | null;
+  colormap?: { from: string; to: string; before: ColormapReport; after: ColormapReport } | null;
   notices: Notice[];
   snippets: Partial<Record<SnippetLang, string>>;
 }

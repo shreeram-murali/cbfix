@@ -79,7 +79,7 @@ export function rasterNotices(ex: RasterExtraction, cls: Classification): Notice
     );
   }
   const percent = ex.stats.unexplained * 100;
-  if (cls.kind !== 'photographic' && percent >= 1) {
+  if ((cls.kind === 'categorical' || cls.kind === 'mixed') && percent >= 1) {
     out.push(
       notice(
         'unexplained-pixels',

@@ -2,17 +2,16 @@
 import { readFile } from 'node:fs/promises';
 import {
   extractSvgColors,
-  extractRasterColors,
-  classifyRaster,
-  rasterNotices,
+  analyzeRasterImage,
+  rasterSources,
   notice,
   isNeutral,
   parseRgb,
+  toHex,
   type RGB,
   type SourceColor,
   type SvgExtraction,
-  type RasterExtraction,
-  type Classification,
+  type RasterAnalysis as CoreRasterAnalysis,
   type Notice,
 } from '@cbfix/core';
 import { inputKind, readRaster, type LoadedRaster } from './io.ts';
@@ -31,8 +30,7 @@ export interface RasterAnalysis {
   kind: 'raster';
   path: string;
   raster: LoadedRaster;
-  extraction: RasterExtraction;
-  classification: Classification;
+  core: CoreRasterAnalysis;
   sources: (SourceColor & { hex: string })[];
   background: RGB;
   notes: Notice[];
@@ -72,9 +70,8 @@ export async function analyzeSvg(path: string): Promise<SvgAnalysis> {
 }
 
 export function analyzeRaster(path: string, raster: LoadedRaster): RasterAnalysis {
-  const extraction = extractRasterColors(raster.image);
-  const classification = classifyRaster(extraction);
-  const notes = rasterNotices(extraction, classification);
+  const core = analyzeRasterImage(raster.image);
+  const notes = [...core.notices];
   if (raster.meta.bitDepth > 8) {
     notes.push(
       notice(
@@ -84,21 +81,8 @@ export function analyzeRaster(path: string, raster: LoadedRaster): RasterAnalysi
       ),
     );
   }
-  const sources = [...extraction.clusters, ...extraction.neutrals].map((c) => ({
-    rgb: c.rgb,
-    weight: c.count,
-    hex: c.hex,
-  }));
-  return {
-    kind: 'raster',
-    path,
-    raster,
-    extraction,
-    classification,
-    sources,
-    background: extraction.background,
-    notes,
-  };
+  const sources = rasterSources(core.extraction).map((s) => ({ ...s, hex: toHex(s.rgb) }));
+  return { kind: 'raster', path, raster, core, sources, background: core.extraction.background, notes };
 }
 
 export async function analyze(path: string): Promise<Analysis> {

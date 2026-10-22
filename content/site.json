@@ -98,6 +98,11 @@
     "colourName": "colour {n} ({hex})",
     "listAnd": "and",
     "notesHeading": "Things to know",
+    "colormapTitle": "Colour scale: {name}",
+    "colormapOk": "Reads correctly with colour-vision deficiency: values stay distinct and lightness changes steadily.",
+    "colormapConfusable": "Values at {from}% and {to}% of the scale look alike for {viewers} (ΔE {deltaE}).",
+    "colormapLightness": "“{name}” gets lighter and darker again along the scale. That creates false boundaries in the data and makes the scale unreadable in greyscale.",
+    "photoModeNote": "This mode transforms every pixel rather than swapping specific colours, so there is no colour-by-colour check. Compare the simulations above.",
     "greyHeading": "For greyscale printing",
     "greyAdvice": "These colours differ only in hue. If the figure may be printed in black and white, add markers, line styles or direct labels.",
     "detected": "Detected: {kind} ({confidence}% confidence).",
@@ -126,7 +131,15 @@
     "figurePhotographic": "This looks like a photo or microscopy image rather than a chart: its colours aren’t a few distinct series, so swapping colours one-for-one can’t fix it. Under Options, try “Photo: daltonize” or “Microscopy: red → magenta”, or recolour at the source.",
     "figureMixed": "This figure mixes distinct colours with other content, such as an image or a colour scale. Only the distinct colours are changed, so check the result carefully.",
     "unexplainedPixels": "{percent}% of coloured pixels didn’t match any detected colour and are left unchanged.",
-    "notRecoloured": "The figure was not recoloured. Choose a figure type under Options to try anyway."
+    "notRecoloured": "The figure was not recoloured. Choose a figure type under Options to try anyway.",
+    "colormapUnknown": "Parts of this figure look like a colour scale, but it doesn’t closely match one cbfix knows (nearest: “{best}”, {percent}% of coloured pixels). Choose “Colour scale” under Figure type to remap it as “{best}” anyway.",
+    "colormapNotFound": "No known colour scale was found in this figure, so it wasn’t recoloured. cbfix recognises jet, rainbow, turbo, hsv, RdYlGn, Spectral and RdBu.",
+    "colormapWeakMatch": "The colour scale only partly matches “{name}” ({percent}% of coloured pixels). Pixels that don’t match are left unchanged.",
+    "colormapAlreadySafe": "This figure uses “{name}”, which is already readable with colour-vision deficiency, so it was left as it is. Pick a replacement colour scale under Options to change it anyway.",
+    "colormapDetected": "Detected the “{source}” colour scale ({problem}). It was replaced by “{target}” at the same positions, so the colorbar still reads correctly.",
+    "colormapCyclic": "“{source}” is cyclic (its two ends are meant to look the same). The replacement isn’t, so values near the two ends now look different.",
+    "daltonizeLimits": "Daltonizing moves colour differences that deuteranopes can’t see into ones they can. It changes the image for everyone, helps protanopes less and tritanopes not at all, and is no substitute for choosing colours at the source.",
+    "swapRgLimits": "Red is now shown as magenta (red + blue): green stays green and overlaps turn white, which works for most colour-blind readers. Only use this for red/green channel overlays, since it also changes genuine blue or magenta content, and mention it in the figure legend."
   },
   "status": {
     "analysing": "Analysing figure…",

@@ -1,5 +1,13 @@
 import { basename } from 'node:path';
-import { checkColors, isNeutral, type CheckReport, type GreyMode, type Notice } from '@cbfix/core';
+import {
+  checkColors,
+  checkColormap,
+  isNeutral,
+  type CheckReport,
+  type ColormapReport,
+  type GreyMode,
+  type Notice,
+} from '@cbfix/core';
 import { analyze, resolveBackground } from '../analyze.ts';
 import { expandInputs, label, reportText, swatch } from '../format.ts';
 
@@ -15,12 +23,28 @@ export interface CheckCliOptions {
 export interface FileCheck {
   input: string;
   kind: string;
-  report: CheckReport;
+  /** Overall result for this file. */
+  verdict: 'pass' | 'warn' | 'fail';
+  /** Distinct-colour report (charts). */
+  report: CheckReport | null;
+  /** Colour-scale report (heatmaps), when a known colormap was detected. */
+  colormap: ColormapReport | null;
   notes: Notice[];
 }
 
 export async function checkFile(input: string, opts: CheckCliOptions): Promise<FileCheck> {
   const a = await analyze(input);
+  if (a.kind === 'raster' && a.core.classification.kind === 'continuous' && a.core.detection.best) {
+    const colormap = checkColormap(a.core.detection.best.id, {
+      fail: Number(opts.fail),
+      severity: Number(opts.severity),
+    });
+    return { input, kind: a.kind, verdict: colormap.verdict, report: null, colormap, notes: a.notes };
+  }
+  if (a.kind === 'raster' && a.core.classification.kind === 'photographic') {
+    // A photo can't be judged by distinct colours; say so instead of reporting "no problems".
+    return { input, kind: a.kind, verdict: 'warn', report: null, colormap: null, notes: a.notes };
+  }
   const colours = a.sources.filter((s) => !isNeutral(s.rgb));
   const total = colours.reduce((s, c) => s + (c.weight ?? 1), 0) || 1;
   const report = checkColors(
@@ -33,7 +57,7 @@ export async function checkFile(input: string, opts: CheckCliOptions): Promise<F
       severity: Number(opts.severity),
     },
   );
-  return { input, kind: a.kind, report, notes: a.notes };
+  return { input, kind: a.kind, verdict: report.verdict, report, colormap: null, notes: a.notes };
 }
 
 export async function checkCommand(inputs: string[], opts: CheckCliOptions): Promise<void> {
@@ -45,18 +69,28 @@ export async function checkCommand(inputs: string[], opts: CheckCliOptions): Pro
     console.log(JSON.stringify(results.length === 1 ? results[0] : results, null, 2));
   } else {
     for (const r of results) {
-      console.log(`\n${label(r.report.verdict)}  ${r.input}`);
-      console.log(`  Colours: ${r.report.colors.map((c) => `${swatch(c.hex)}${c.hex}`).join('  ')}`);
-      console.log(reportText(r.report));
+      console.log(`\n${label(r.verdict)}  ${r.input}`);
+      if (r.report) {
+        console.log(`  Colours: ${r.report.colors.map((c) => `${swatch(c.hex)}${c.hex}`).join('  ')}`);
+        console.log(reportText(r.report));
+      }
+      if (r.colormap) {
+        console.log(`  Colour scale: "${r.colormap.name}"`);
+        for (const f of r.colormap.findings) console.log(`  ${label(f.level)} ${f.message}`);
+        if (!r.colormap.findings.length)
+          console.log('  No problems: the scale reads correctly with colour-vision deficiency.');
+      }
       for (const n of r.notes) console.log(`  Note: ${n.message}`);
     }
     if (results.length > 1) {
       console.log('\nSummary');
       for (const r of results) {
-        const problems = r.report.findings.filter((f) => !f.advisory).length;
-        console.log(`  ${label(r.report.verdict)}  ${basename(r.input).padEnd(40)} ${problems} problem(s)`);
+        const problems = r.report
+          ? r.report.findings.filter((f) => !f.advisory).length
+          : (r.colormap?.findings.length ?? 0);
+        console.log(`  ${label(r.verdict)}  ${basename(r.input).padEnd(40)} ${problems} problem(s)`);
       }
     }
   }
-  if (results.some((r) => r.report.verdict === 'fail')) process.exitCode = 1;
+  if (results.some((r) => r.verdict === 'fail')) process.exitCode = 1;
 }

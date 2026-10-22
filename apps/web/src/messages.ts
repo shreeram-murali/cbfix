@@ -1,9 +1,9 @@
 /** Render core findings and notices with wording from content/site.json. */
 import { site } from 'virtual:cbfix-content';
-import type { CheckReport, Finding, Notice, ViewType } from '@cbfix/core';
+import type { CheckReport, ColormapFinding, Finding, Notice, ViewType } from '@cbfix/core';
 import { fmt } from './content-schema.ts';
 
-const NOTICE_KEYS: Record<string, keyof typeof site.notices> = {
+export const NOTICE_KEYS: Record<string, keyof typeof site.notices> = {
   'palette-upgraded': 'paletteUpgraded',
   'too-many-colours': 'tooManyColours',
   'low-contrast-used': 'lowContrastUsed',
@@ -14,6 +14,14 @@ const NOTICE_KEYS: Record<string, keyof typeof site.notices> = {
   'figure-mixed': 'figureMixed',
   'unexplained-pixels': 'unexplainedPixels',
   'not-recoloured': 'notRecoloured',
+  'colormap-unknown': 'colormapUnknown',
+  'colormap-not-found': 'colormapNotFound',
+  'colormap-weak-match': 'colormapWeakMatch',
+  'colormap-already-safe': 'colormapAlreadySafe',
+  'colormap-detected': 'colormapDetected',
+  'colormap-cyclic': 'colormapCyclic',
+  'daltonize-limits': 'daltonizeLimits',
+  'swap-rg-limits': 'swapRgLimits',
 };
 
 export function noticeText(n: Notice): string {
@@ -60,4 +68,14 @@ function findingBody(f: Finding, report: CheckReport): string {
     case 'contrast':
       return fmt(site.report.contrastMessage, { a, ratio: f.ratio.toFixed(2) });
   }
+}
+
+export function colormapFindingText(f: ColormapFinding): string {
+  if (f.code === 'colormap-confusable') {
+    return fmt(site.report.colormapConfusable, {
+      ...f.params,
+      viewers: site.views[f.params.view as ViewType],
+    });
+  }
+  return fmt(site.report.colormapLightness, f.params);
 }

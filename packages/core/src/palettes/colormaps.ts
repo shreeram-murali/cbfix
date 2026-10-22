@@ -59,7 +59,7 @@ export const COLORMAPS: readonly ColormapInfo[] = [
     kind: 'sequential',
     role: 'source',
     problem:
-      'rainbow colormap: lightness goes up and down, and red/green ends look alike to many colour-blind readers',
+      'rainbow colour scale: its lightness goes up and down, which creates false boundaries and hides the order of values',
     source: 'matplotlib',
   },
   {
@@ -68,7 +68,7 @@ export const COLORMAPS: readonly ColormapInfo[] = [
     kind: 'sequential',
     role: 'source',
     problem:
-      'rainbow colormap: lightness goes up and down, and red/green ends look alike to many colour-blind readers',
+      'rainbow colour scale: its lightness goes up and down, which creates false boundaries and hides the order of values',
     source: 'MATLAB ≤ R2014a default',
   },
   {
@@ -76,7 +76,8 @@ export const COLORMAPS: readonly ColormapInfo[] = [
     name: 'rainbow',
     kind: 'sequential',
     role: 'source',
-    problem: 'rainbow colormap: non-monotonic lightness and red–green confusions',
+    problem:
+      'rainbow colour scale: its lightness goes up and down, which creates false boundaries and hides the order of values',
     source: 'matplotlib',
   },
   {
@@ -92,7 +93,7 @@ export const COLORMAPS: readonly ColormapInfo[] = [
     name: 'turbo',
     kind: 'sequential',
     role: 'source',
-    problem: 'rainbow-like colormap: red–green confusions at the ends',
+    problem: 'rainbow-like colour scale: its lightness goes up and down, which creates false boundaries',
     source: 'Mikhailov (2019), Google',
   },
   {
@@ -100,7 +101,7 @@ export const COLORMAPS: readonly ColormapInfo[] = [
     name: 'RdYlGn',
     kind: 'diverging',
     role: 'source',
-    problem: 'red–green diverging: the two ends look alike to protanopes and deuteranopes',
+    problem: 'red–green diverging: values on the two sides look alike to protanopes and deuteranopes',
     source: 'ColorBrewer',
   },
   {

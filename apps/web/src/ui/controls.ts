@@ -15,7 +15,7 @@ export interface ControlValues {
 export function renderControls(
   container: HTMLElement,
   values: ControlValues,
-  opts: { raster: boolean; usedPalette?: string },
+  opts: { raster: boolean; usedPalette?: string; activeMode?: string },
   onChange: (next: ControlValues) => void,
 ): void {
   clear(container);

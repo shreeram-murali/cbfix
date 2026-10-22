@@ -27,8 +27,16 @@ npx cbfix palettes                             # list colour-blind-safe palettes
 (Until the package is published, run it from this repo with `npm run cbfix -- <args>`.)
 
 Works on SVG (only colour values change; everything else in the file is untouched) and on PNG, JPEG,
-TIFF and WebP (same pixel size and DPI; antialiased edges are rebuilt smoothly with the new colours). Photos and
-microscopy images are detected and not recoloured one-for-one.
+TIFF and WebP (same pixel size and DPI; antialiased edges are rebuilt smoothly with the new colours). Rainbow-style
+colour scales on heatmaps (jet, rainbow, turbo, hsv, RdYlGn, Spectral) are recognised and remapped to viridis (or Tol
+"sunset" for diverging data) at the same positions, colorbar included. Photos and microscopy images are detected and not
+recoloured one-for-one; you can choose `--mode daltonize` or `--mode swap-rg` (red → magenta for fluorescence overlays).
+
+```sh
+npx cbfix fix heatmap.png                       # jet → viridis
+npx cbfix fix heatmap.png --colormap cividis    # pick the replacement
+npx cbfix fix overlay.tif --mode swap-rg        # red/green microscopy overlay
+```
 
 Simulation follows Machado, Oliveira & Fernandes (2009). The tritanopia model is less well validated than
 protanopia/deuteranopia. Default check thresholds were calibrated against the shipped palettes; see

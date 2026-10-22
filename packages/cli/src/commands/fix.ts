@@ -6,9 +6,11 @@ import {
   mappingToRgb,
   parseRgb,
   recolorSvg,
-  recolorRaster,
-  anchorsFromMapping,
+  planRasterFix,
+  applyRasterFix,
   notice,
+  type ColormapReport,
+  type RasterMode,
   snippet,
   SNIPPET_LANGS,
   toHex,
@@ -67,8 +69,13 @@ export function parseOverrides(pairs: string[]): Record<string, string> {
 export interface FixResult {
   input: string;
   output: string;
+  /** False when nothing was written (e.g. a photo in auto mode, or an already-safe colour scale). */
+  written: boolean;
   kind: string;
+  mode: string;
   assignment?: Assignment;
+  colormap?: { from: string; to: string; before: ColormapReport; after: ColormapReport } | null;
+  unexplained?: number;
   notes: Notice[];
   warnings: Notice[];
 }
@@ -99,7 +106,7 @@ export async function fixFile(input: string, opts: FixCliOptions, count = 1): Pr
         .map((s) => s.trim())
         .filter(Boolean)
     : [];
-  const assignment = assignColors(a.sources, {
+  const assignOptions = {
     palette: opts.palette,
     strategy: opts.strategy,
     overrides: parseOverrides(opts.map),
@@ -109,44 +116,78 @@ export async function fixFile(input: string, opts: FixCliOptions, count = 1): Pr
     warn: Number(opts.warn),
     fail: Number(opts.fail),
     severity: Number(opts.severity),
-  });
+  };
 
   if (a.kind === 'svg') {
     if (extname(out).toLowerCase() !== '.svg') throw new Error(`${out}: SVG input must be written as .svg`);
+    if (opts.mode !== 'auto' && opts.mode !== 'categorical') {
+      throw new Error(`${input}: --mode ${opts.mode} applies to raster images only`);
+    }
+    const assignment = assignColors(a.sources, assignOptions);
     const { svg } = recolorSvg(a.svg, mappingToRgb(assignment.mapping), a.extraction.occurrences);
     await writeFile(out, svg);
-  } else {
-    const kind = a.classification.kind;
-    const mode = opts.mode === 'auto' ? (kind === 'photographic' ? null : 'categorical') : opts.mode;
-    if (mode === null) {
-      throw new Error(`${input}: ${a.notes[0]?.message ?? 'not a chart with distinct colours'}`);
-    }
-    if (mode !== 'categorical') throw new Error(`${input}: --mode ${mode} is not available yet`);
-    const r = recolorRaster(a.raster.image, anchorsFromMapping(a.extraction, assignment.mapping));
-    const format = a.raster.meta.format;
-    const extOk = { png: ['.png'], jpeg: ['.jpg', '.jpeg'], tiff: ['.tif', '.tiff'], webp: ['.webp'] }[
-      format
-    ];
-    if (!extOk.includes(extname(out).toLowerCase())) {
-      throw new Error(`${out}: output must use the input's format (${extOk.join(' or ')})`);
-    }
-    await writeRaster(out, r.image, a.raster.meta);
-    if (format === 'jpeg') {
-      assignment.warnings.push(
-        notice(
-          'jpeg-lossy',
-          {},
-          'JPEG is lossy: re-saving adds a little compression noise. Use PNG or SVG for publication if you can.',
-        ),
-      );
-    }
+    return {
+      input,
+      output: out,
+      written: true,
+      kind: 'svg',
+      mode: 'categorical',
+      assignment,
+      notes: a.notes,
+      warnings: assignment.warnings,
+    };
   }
-  return { input, output: out, kind: a.kind, assignment, notes: a.notes, warnings: assignment.warnings };
+
+  const plan = planRasterFix(a.core, {
+    ...assignOptions,
+    mode: opts.mode as RasterMode,
+    colormap: opts.colormap,
+  });
+  const base = {
+    input,
+    output: out,
+    kind: 'raster',
+    mode: plan.mode,
+    assignment: plan.assignment ?? undefined,
+    colormap: plan.colormap,
+    notes: a.notes,
+    warnings: plan.notices,
+  };
+  if (plan.mode === 'none') return { ...base, written: false };
+  const format = a.raster.meta.format;
+  const extOk = { png: ['.png'], jpeg: ['.jpg', '.jpeg'], tiff: ['.tif', '.tiff'], webp: ['.webp'] }[format];
+  if (!extOk.includes(extname(out).toLowerCase())) {
+    throw new Error(`${out}: output must use the input's format (${extOk.join(' or ')})`);
+  }
+  const r = applyRasterFix(a.raster.image, a.core, plan);
+  await writeRaster(out, r.image, a.raster.meta);
+  if (format === 'jpeg') {
+    plan.notices.push(
+      notice(
+        'jpeg-lossy',
+        {},
+        'JPEG is lossy: re-saving adds a little compression noise. Use PNG or SVG for publication if you can.',
+      ),
+    );
+  }
+  return { ...base, written: true, unexplained: r.unexplained };
+}
+
+/** Notices that explain what was done rather than warn about a problem. */
+const INFO_CODES = new Set(['colormap-detected', 'colormap-already-safe', 'palette-upgraded']);
+
+function printColormapReport(title: string, rep: ColormapReport): void {
+  console.log(`  ${title} "${rep.name}": ${label(rep.verdict)}`);
+  for (const f of rep.findings) console.log(`    ${label(f.level)} ${f.message}`);
 }
 
 function printResult(r: FixResult): void {
   const as = r.assignment;
-  console.log(`\n${r.input} → ${r.output}`);
+  console.log(r.written ? `\n${r.input} → ${r.output}  (${r.mode})` : `\n${r.input}: not changed`);
+  if (r.colormap) {
+    printColormapReport('Before:', r.colormap.before);
+    printColormapReport('After: ', r.colormap.after);
+  }
   if (as) {
     const palette = getPalette(as.paletteId);
     console.log(`  Palette: ${palette.name}   Strategy: ${as.strategy}`);
@@ -160,7 +201,7 @@ function printResult(r: FixResult): void {
     console.log(`  Before: ${label(as.before.verdict)}   After: ${label(as.after.verdict)}`);
     if (as.after.findings.length) console.log(reportText(as.after, '  '));
   }
-  for (const w of r.warnings) console.log(`  Warning: ${w.message}`);
+  for (const w of r.warnings) console.log(`  ${INFO_CODES.has(w.code) ? 'Note' : 'Warning'}: ${w.message}`);
   for (const n of r.notes) console.log(`  Note: ${n.message}`);
 }
 
@@ -188,7 +229,10 @@ export async function fixCommand(inputs: string[], opts: FixCliOptions): Promise
   if (opts.report) {
     const data = results.map((r) => ({
       input: r.input,
-      output: r.output,
+      output: r.written ? r.output : null,
+      mode: r.mode,
+      colormap: r.colormap,
+      unexplained: r.unexplained,
       palette: r.assignment?.paletteId,
       mapping: r.assignment?.mapping,
       entries: r.assignment?.entries,
@@ -201,8 +245,10 @@ export async function fixCommand(inputs: string[], opts: FixCliOptions): Promise
     console.log(`\nWrote report ${opts.report}`);
   }
   if (opts.snippet) {
-    const first = results.find((r) => r.assignment);
-    if (first?.assignment) {
+    const first = results.find((r) => r.assignment || r.colormap);
+    if (first?.colormap) {
+      console.log(`\n${snippet(opts.snippet as SnippetLang, { colormap: first.colormap.to })}`);
+    } else if (first?.assignment) {
       const colors = first.assignment.entries
         .filter((e) => e.reason !== 'preserved')
         .map((e) => e.target.toUpperCase());
@@ -214,8 +260,9 @@ export async function fixCommand(inputs: string[], opts: FixCliOptions): Promise
   if (files.length > 1) {
     console.log('\nSummary');
     for (const r of results) {
-      const v = r.assignment?.after.verdict ?? 'pass';
-      console.log(`  ${label(v)}  ${basename(r.input).padEnd(40)} → ${basename(r.output)}`);
+      const v = r.assignment?.after.verdict ?? r.colormap?.after.verdict ?? 'pass';
+      const target = r.written ? `→ ${basename(r.output)}` : '(not changed)';
+      console.log(`  ${label(v)}  ${basename(r.input).padEnd(40)} ${target}`);
     }
     for (const f of failed) console.log(`  ${label('fail')}  ${basename(f.input).padEnd(40)} (skipped)`);
   }

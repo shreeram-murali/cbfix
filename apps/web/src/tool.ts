@@ -6,7 +6,7 @@ import { createDropzone } from './ui/dropzone.ts';
 import { renderGrid, GRID_VIEWS } from './ui/grid.ts';
 import { renderColours, type Overrides } from './ui/colours.ts';
 import { renderControls, type ControlValues } from './ui/controls.ts';
-import { renderReports } from './ui/report.ts';
+import { renderReports, renderColormapReports } from './ui/report.ts';
 import { renderDownloads, figureLabel, type DownloadItem } from './ui/downloads.ts';
 import { noticeText } from './messages.ts';
 import {
@@ -181,7 +181,11 @@ export function mountTool(root: HTMLElement): void {
     renderControls(
       controls.body,
       state.controls,
-      { raster: analysis.kind === 'raster', usedPalette: result.assignment?.paletteId },
+      {
+        raster: analysis.kind === 'raster',
+        usedPalette: result.assignment?.paletteId,
+        activeMode: result.mode,
+      },
       async (next) => {
         const severityChanged = next.severity !== state.controls.severity;
         state.controls = next;
@@ -242,6 +246,11 @@ export function mountTool(root: HTMLElement): void {
     const reportsBox = h('div', {});
     report.body.append(reportsBox);
     if (result.assignment) renderReports(reportsBox, result.assignment.before, result.assignment.after);
+    else if (result.colormap)
+      renderColormapReports(reportsBox, result.colormap.before, result.colormap.after);
+    else if (result.mode === 'daltonize' || result.mode === 'swap-rg') {
+      reportsBox.append(h('p', {}, site.report.photoModeNote));
+    }
 
     const base = fig.name.replace(/\.[^.]+$/, '');
     const items: DownloadItem[] = [
