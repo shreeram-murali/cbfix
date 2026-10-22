@@ -6,6 +6,9 @@ import {
   mappingToRgb,
   parseRgb,
   recolorSvg,
+  recolorRaster,
+  anchorsFromMapping,
+  notice,
   snippet,
   SNIPPET_LANGS,
   toHex,
@@ -16,7 +19,7 @@ import {
   type Strategy,
 } from '@cbfix/core';
 import { analyze, resolveBackground, type Analysis } from '../analyze.ts';
-import { derivedPath, exists } from '../io.ts';
+import { derivedPath, exists, writeRaster } from '../io.ts';
 import { expandInputs, label, reportText, swatch } from '../format.ts';
 
 export interface FixCliOptions {
@@ -113,7 +116,30 @@ export async function fixFile(input: string, opts: FixCliOptions, count = 1): Pr
     const { svg } = recolorSvg(a.svg, mappingToRgb(assignment.mapping), a.extraction.occurrences);
     await writeFile(out, svg);
   } else {
-    throw new Error(`${input}: raster fixing is not supported yet`);
+    const kind = a.classification.kind;
+    const mode = opts.mode === 'auto' ? (kind === 'photographic' ? null : 'categorical') : opts.mode;
+    if (mode === null) {
+      throw new Error(`${input}: ${a.notes[0]?.message ?? 'not a chart with distinct colours'}`);
+    }
+    if (mode !== 'categorical') throw new Error(`${input}: --mode ${mode} is not available yet`);
+    const r = recolorRaster(a.raster.image, anchorsFromMapping(a.extraction, assignment.mapping));
+    const format = a.raster.meta.format;
+    const extOk = { png: ['.png'], jpeg: ['.jpg', '.jpeg'], tiff: ['.tif', '.tiff'], webp: ['.webp'] }[
+      format
+    ];
+    if (!extOk.includes(extname(out).toLowerCase())) {
+      throw new Error(`${out}: output must use the input's format (${extOk.join(' or ')})`);
+    }
+    await writeRaster(out, r.image, a.raster.meta);
+    if (format === 'jpeg') {
+      assignment.warnings.push(
+        notice(
+          'jpeg-lossy',
+          {},
+          'JPEG is lossy: re-saving adds a little compression noise. Use PNG or SVG for publication if you can.',
+        ),
+      );
+    }
   }
   return { input, output: out, kind: a.kind, assignment, notes: a.notes, warnings: assignment.warnings };
 }
@@ -144,10 +170,20 @@ export async function fixCommand(inputs: string[], opts: FixCliOptions): Promise
   }
   const files = await expandInputs(inputs);
   const results: FixResult[] = [];
+  const failed: { input: string; reason: string }[] = [];
   for (const f of files) {
-    const r = await fixFile(f, opts, files.length);
-    results.push(r);
-    printResult(r);
+    try {
+      const r = await fixFile(f, opts, files.length);
+      results.push(r);
+      printResult(r);
+    } catch (e) {
+      // In a batch, report the problem and carry on with the other files.
+      if (files.length === 1) throw e;
+      const reason = e instanceof Error ? e.message : String(e);
+      failed.push({ input: f, reason });
+      console.log(`\n${f}: skipped\n  ${reason}`);
+      process.exitCode = 1;
+    }
   }
   if (opts.report) {
     const data = results.map((r) => ({
@@ -175,11 +211,12 @@ export async function fixCommand(inputs: string[], opts: FixCliOptions): Promise
       );
     }
   }
-  if (results.length > 1) {
+  if (files.length > 1) {
     console.log('\nSummary');
     for (const r of results) {
       const v = r.assignment?.after.verdict ?? 'pass';
       console.log(`  ${label(v)}  ${basename(r.input).padEnd(40)} → ${basename(r.output)}`);
     }
+    for (const f of failed) console.log(`  ${label('fail')}  ${basename(f.input).padEnd(40)} (skipped)`);
   }
 }

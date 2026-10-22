@@ -10,6 +10,13 @@ import {
   getPalette,
   snippet,
   SNIPPET_LANGS,
+  extractRasterColors,
+  classifyRaster,
+  rasterNotices,
+  recolorRaster,
+  anchorsFromMapping,
+  notice,
+  type RasterExtraction,
   type RGB,
   type SvgExtraction,
   type RasterImage,
@@ -35,6 +42,9 @@ interface RasterFigure {
   kind: 'raster';
   image: RasterImage;
   preview: RasterImage;
+  extraction?: RasterExtraction;
+  /** Mapping from the last fix, reused by exportFixed. */
+  lastMapping?: Record<string, string> | null;
 }
 
 let figure: SvgFigure | RasterFigure | null = null;
@@ -99,7 +109,35 @@ const handlers: { [K in keyof RequestMap]: (params: RequestMap[K]['params']) => 
       };
       return analysis;
     }
-    throw new Error('Raster analysis is not available yet');
+    const extraction = extractRasterColors(fig.image);
+    fig.extraction = extraction;
+    const cls = classifyRaster(extraction);
+    const toHex = (rgb: RGB) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+    analysis = {
+      kind: 'raster',
+      colors: [
+        ...extraction.clusters.map((c) => ({
+          hex: c.hex,
+          weight: c.count,
+          share: c.share,
+          neutral: false,
+          roles: [],
+        })),
+        ...extraction.neutrals.map((n) => ({
+          hex: n.hex,
+          weight: n.count,
+          share: 0,
+          neutral: true,
+          roles: [],
+        })),
+      ],
+      background: toHex(extraction.background),
+      notes: rasterNotices(extraction, cls),
+      figureKind: cls.kind,
+      confidence: cls.confidence,
+      colormap: null,
+    };
+    return analysis;
   },
 
   fix(params: FixParams) {
@@ -127,11 +165,47 @@ const handlers: { [K in keyof RequestMap]: (params: RequestMap[K]['params']) => 
         snippets: makeSnippets(assignment),
       };
     }
-    throw new Error('Raster fixing is not available yet');
+    const ex = fig.extraction!;
+    const mode =
+      params.mode === 'auto' ? (analysis.figureKind === 'photographic' ? null : 'categorical') : params.mode;
+    if (mode === null) {
+      fig.lastMapping = null;
+      return {
+        mode: 'auto',
+        assignment: null,
+        preview: fig.preview,
+        notices: [
+          notice(
+            'not-recoloured',
+            {},
+            'The figure was not recoloured. Choose a figure type under Options to try anyway.',
+          ),
+        ],
+        snippets: {},
+      };
+    }
+    if (mode !== 'categorical') throw new Error(`Mode "${mode}" is not available yet`);
+    fig.lastMapping = assignment.mapping;
+    const r = recolorRaster(fig.preview, anchorsFromMapping(ex, assignment.mapping));
+    return {
+      mode: 'categorical',
+      assignment,
+      preview: r.image,
+      unexplained: r.unexplained,
+      notices: assignment.warnings,
+      snippets: makeSnippets(assignment),
+    };
   },
 
   exportFixed() {
-    throw new Error('Raster export is not available yet');
+    const fig = requireFigure();
+    if (fig.kind !== 'raster' || !fig.extraction) throw new Error('No raster figure loaded');
+    if (!fig.lastMapping) return { image: { ...fig.image, data: new Uint8ClampedArray(fig.image.data) } };
+    const r = recolorRaster(fig.image, anchorsFromMapping(fig.extraction, fig.lastMapping), {
+      onProgress: (fraction) =>
+        ctx.postMessage({ type: 'progress', fraction, label: 'export' } satisfies WorkerResponse),
+    });
+    return { image: r.image };
   },
 
   simulateViews({ image, views, severity }) {

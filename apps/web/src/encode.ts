@@ -1,6 +1,7 @@
 /** Encode the fixed figure for download, in the input's format, keeping DPI. */
-import { readDpi, writeJpegDpi, writePngDpi, type RasterImage } from '@cbfix/core';
+import { readDpi, writeJpegDpi, type RasterImage } from '@cbfix/core';
 import type { LoadedFigure } from './load.ts';
+import { encodePng, hasTransparency } from './png.ts';
 import type { FixResult } from './worker-protocol.ts';
 
 const MIME = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp' } as const;
@@ -34,8 +35,12 @@ export async function encodeFigure(
     return { blob: new Blob([bytes as BlobPart], { type: 'image/tiff' }), filename };
   }
   const dpi = readDpi(fig.bytes);
-  let bytes = await canvasEncode(image, MIME[fig.kind], fig.kind === 'png' ? undefined : 0.95);
-  if (dpi && fig.kind === 'png') bytes = writePngDpi(bytes, dpi);
+  if (fig.kind === 'png') {
+    // Own encoder: keeps RGB vs RGBA as in the input, exact straight alpha, and DPI.
+    const bytes = await encodePng(image, { alpha: hasTransparency(fig.image), dpi });
+    return { blob: new Blob([bytes as BlobPart], { type: MIME.png }), filename };
+  }
+  let bytes = await canvasEncode(image, MIME[fig.kind], 0.95);
   if (dpi && fig.kind === 'jpeg') bytes = writeJpegDpi(bytes, dpi);
   return { blob: new Blob([bytes as BlobPart], { type: MIME[fig.kind] }), filename };
 }

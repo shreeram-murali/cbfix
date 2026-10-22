@@ -6,3 +6,4 @@ package-lock.json
 *.generated.ts
 PLAN.md
 content/**/*.md
+scripts/.scratch

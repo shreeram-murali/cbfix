@@ -10,6 +10,10 @@ const NOTICE_KEYS: Record<string, keyof typeof site.notices> = {
   'still-fails': 'stillFails',
   'embedded-images': 'embeddedImages',
   'current-color': 'currentColor',
+  'figure-photographic': 'figurePhotographic',
+  'figure-mixed': 'figureMixed',
+  'unexplained-pixels': 'unexplainedPixels',
+  'not-recoloured': 'notRecoloured',
 };
 
 export function noticeText(n: Notice): string {

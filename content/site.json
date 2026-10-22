@@ -50,7 +50,7 @@
   "controls": {
     "heading": "Options",
     "palette": "Palette",
-    "paletteAuto": "Automatic (Okabe–Ito, or a larger palette if needed)",
+    "paletteAuto": "Automatic (Okabe–Ito or larger)",
     "strategy": "Match colours by",
     "strategySimilar": "Similar hue (keeps blue bluish)",
     "strategyFrequency": "Most-used first",
@@ -104,8 +104,7 @@
     "kindCategorical": "distinct colours",
     "kindContinuous": "a colour scale",
     "kindPhotographic": "a photo or microscopy image",
-    "kindMixed": "a mix of distinct colours and other content",
-    "unexplained": "{percent}% of coloured pixels didn't match any detected colour and were left unchanged."
+    "kindMixed": "a mix of distinct colours and other content"
   },
   "downloads": {
     "heading": "Download",
@@ -123,7 +122,11 @@
     "lowContrastUsed": "{hex} has low contrast against the background. It was needed because the figure uses many colours; it works for filled areas but is hard to see as thin lines or small markers.",
     "stillFails": "The fixed colours still don’t pass every check (see the report). Adding markers or line styles may help.",
     "embeddedImages": "This SVG contains {count} embedded image(s), such as a heatmap or colorbar. Colours inside embedded images are not changed; fix those in your plotting code, or load the figure as PNG.",
-    "currentColor": "Some elements use currentColor, so their colour comes from a “color” property elsewhere in the file."
+    "currentColor": "Some elements use currentColor, so their colour comes from a “color” property elsewhere in the file.",
+    "figurePhotographic": "This looks like a photo or microscopy image rather than a chart: its colours aren’t a few distinct series, so swapping colours one-for-one can’t fix it. Under Options, try “Photo: daltonize” or “Microscopy: red → magenta”, or recolour at the source.",
+    "figureMixed": "This figure mixes distinct colours with other content, such as an image or a colour scale. Only the distinct colours are changed, so check the result carefully.",
+    "unexplainedPixels": "{percent}% of coloured pixels didn’t match any detected colour and are left unchanged.",
+    "notRecoloured": "The figure was not recoloured. Choose a figure type under Options to try anyway."
   },
   "status": {
     "analysing": "Analysing figure…",

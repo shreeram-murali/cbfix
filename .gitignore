@@ -9,3 +9,4 @@ fixtures/real/*
 !fixtures/real/README.md
 # Outputs from running the CLI on fixtures
 fixtures/out/
+scripts/.scratch/

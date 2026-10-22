@@ -23,3 +23,6 @@ export * from './recolor/svg.ts';
 export * from './assign/index.ts';
 export * from './snippets/index.ts';
 export * from './io/dpi.ts';
+export * from './extract/raster.ts';
+export * from './recolor/raster.ts';
+export * from './classify/index.ts';

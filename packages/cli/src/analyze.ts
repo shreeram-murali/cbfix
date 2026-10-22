@@ -2,14 +2,20 @@
 import { readFile } from 'node:fs/promises';
 import {
   extractSvgColors,
+  extractRasterColors,
+  classifyRaster,
+  rasterNotices,
+  notice,
   isNeutral,
   parseRgb,
   type RGB,
   type SourceColor,
   type SvgExtraction,
+  type RasterExtraction,
+  type Classification,
   type Notice,
 } from '@cbfix/core';
-import { inputKind, type LoadedRaster } from './io.ts';
+import { inputKind, readRaster, type LoadedRaster } from './io.ts';
 
 export interface SvgAnalysis {
   kind: 'svg';
@@ -25,6 +31,8 @@ export interface RasterAnalysis {
   kind: 'raster';
   path: string;
   raster: LoadedRaster;
+  extraction: RasterExtraction;
+  classification: Classification;
   sources: (SourceColor & { hex: string })[];
   background: RGB;
   notes: Notice[];
@@ -63,7 +71,37 @@ export async function analyzeSvg(path: string): Promise<SvgAnalysis> {
   };
 }
 
+export function analyzeRaster(path: string, raster: LoadedRaster): RasterAnalysis {
+  const extraction = extractRasterColors(raster.image);
+  const classification = classifyRaster(extraction);
+  const notes = rasterNotices(extraction, classification);
+  if (raster.meta.bitDepth > 8) {
+    notes.push(
+      notice(
+        'bit-depth-reduced',
+        { bits: raster.meta.bitDepth },
+        `The image has ${raster.meta.bitDepth} bits per channel; cbfix works in 8 bits, so the output is 8-bit.`,
+      ),
+    );
+  }
+  const sources = [...extraction.clusters, ...extraction.neutrals].map((c) => ({
+    rgb: c.rgb,
+    weight: c.count,
+    hex: c.hex,
+  }));
+  return {
+    kind: 'raster',
+    path,
+    raster,
+    extraction,
+    classification,
+    sources,
+    background: extraction.background,
+    notes,
+  };
+}
+
 export async function analyze(path: string): Promise<Analysis> {
   if (inputKind(path) === 'svg') return analyzeSvg(path);
-  throw new Error(`${path}: raster input is not supported yet`);
+  return analyzeRaster(path, await readRaster(path));
 }

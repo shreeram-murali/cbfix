@@ -127,7 +127,6 @@ export const siteSchema = {
     kindContinuous: 'string',
     kindPhotographic: 'string',
     kindMixed: 'string',
-    unexplained: 'string',
   },
   downloads: {
     heading: 'string',
@@ -146,6 +145,10 @@ export const siteSchema = {
     stillFails: 'string',
     embeddedImages: 'string',
     currentColor: 'string',
+    figurePhotographic: 'string',
+    figureMixed: 'string',
+    unexplainedPixels: 'string',
+    notRecoloured: 'string',
   },
   status: {
     analysing: 'string',

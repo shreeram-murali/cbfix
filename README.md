@@ -26,6 +26,10 @@ npx cbfix palettes                             # list colour-blind-safe palettes
 
 (Until the package is published, run it from this repo with `npm run cbfix -- <args>`.)
 
+Works on SVG (only colour values change; everything else in the file is untouched) and on PNG, JPEG,
+TIFF and WebP (same pixel size and DPI; antialiased edges are rebuilt smoothly with the new colours). Photos and
+microscopy images are detected and not recoloured one-for-one.
+
 Simulation follows Machado, Oliveira & Fernandes (2009). The tritanopia model is less well validated than
 protanopia/deuteranopia. Default check thresholds were calibrated against the shipped palettes; see
 [docs/palette-calibration.md](docs/palette-calibration.md).

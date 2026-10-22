@@ -206,6 +206,24 @@ export function mountTool(root: HTMLElement): void {
     ]);
 
     clear(report.body);
+    if (analysis.figureKind) {
+      const kindLabel = {
+        categorical: site.report.kindCategorical,
+        continuous: site.report.kindContinuous,
+        photographic: site.report.kindPhotographic,
+        mixed: site.report.kindMixed,
+      }[analysis.figureKind];
+      report.body.append(
+        h(
+          'p',
+          {},
+          fmt(site.report.detected, {
+            kind: kindLabel,
+            confidence: Math.round((analysis.confidence ?? 0) * 100),
+          }),
+        ),
+      );
+    }
     const allNotices = [...analysis.notes, ...result.notices];
     if (allNotices.length) {
       report.body.append(
