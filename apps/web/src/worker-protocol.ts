@@ -1,6 +1,7 @@
 /** Messages between the UI thread and the processing worker. */
 import type {
   Assignment,
+  PdfPageReport,
   ColormapReport,
   Notice,
   RasterImage,
@@ -60,7 +61,31 @@ export interface FixResult {
   snippets: Partial<Record<SnippetLang, string>>;
 }
 
+export interface PdfAnalysisResult {
+  pages: number;
+  /** Colours in the paper's figures (text-only colours excluded). */
+  colors: SourceInfo[];
+  notes: Notice[];
+}
+
+export interface PdfFixResult {
+  bytes: Uint8Array;
+  scope: 'document' | 'page';
+  assignment: Assignment | null;
+  pageReports: PdfPageReport[];
+  verdictBefore: 'pass' | 'warn' | 'fail';
+  verdictAfter: 'pass' | 'warn' | 'fail';
+  notices: Notice[];
+  snippets: Partial<Record<SnippetLang, string>>;
+  changedStreams: number;
+  changedImages: number;
+}
+
 export interface RequestMap {
+  /** Load a PDF into the worker and analyse it. */
+  setPdf: { params: { bytes: Uint8Array }; result: PdfAnalysisResult };
+  /** Plan and apply a fix to the loaded PDF; returns the new file. */
+  fixPdf: { params: FixParams; result: PdfFixResult };
   /** Store the figure in the worker. */
   setFigure: {
     params:

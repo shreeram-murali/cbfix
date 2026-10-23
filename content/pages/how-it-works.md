@@ -46,6 +46,20 @@ For **raster images**, an edge pixel that is part line colour and part backgroun
 For **colour scales** (heatmaps), cbfix recognises common scales such as *jet*, *rainbow* and *turbo* and maps each
 pixel's position on the scale to the same position on *viridis* (or a diverging scale for diverging data).
 
+## Whole papers (PDF)
+
+You can load a complete paper as a PDF. cbfix finds the figures inside it and recolours them in place:
+
+- **Vector figures** stay vector: only the colour values inside the PDF change.
+- **Embedded images** (for example a heatmap exported as an image) are recoloured like a PNG, and colour scales are
+  remapped together with their colorbars.
+- **The same original colour gets the same new colour everywhere in the paper**, so series stay consistent between
+  figures.
+- **Text is left alone**, including coloured hyperlinks.
+
+The original file is kept exactly as it was and the changes are appended to it, so fonts, layout and links are
+unchanged. Password-protected PDFs can't be edited.
+
 ## Limits
 
 cbfix tells you when it can't do a good job, rather than quietly producing something bad:
@@ -55,6 +69,8 @@ cbfix tells you when it can't do a good job, rather than quietly producing somet
 - **Many colours.** Palettes have 7–9 safe colours. Beyond that, no palette works for everyone; use markers,
   line styles, direct labels or split the figure.
 - **Colour isn't always the only problem.** Thin lines, tiny markers and low contrast hurt everyone.
+- **Thin lines in low-resolution JPEG images** lose their true colours to compression, so cbfix may not recognise
+  them as a chart. Vector figures and PNG images don't have this problem.
 - **Unknown colour scales.** If a heatmap uses a scale cbfix doesn't recognise, it says so and leaves it alone.
 
 The best fix is to change the colours in your plotting code. cbfix generates ready-to-paste code for

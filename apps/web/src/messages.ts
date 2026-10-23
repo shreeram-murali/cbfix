@@ -22,6 +22,14 @@ export const NOTICE_KEYS: Record<string, keyof typeof site.notices> = {
   'colormap-cyclic': 'colormapCyclic',
   'daltonize-limits': 'daltonizeLimits',
   'swap-rg-limits': 'swapRgLimits',
+  'pdf-repaired': 'pdfRepaired',
+  'pdf-shadings': 'pdfShadings',
+  'pdf-unsupported-colours': 'pdfUnsupportedColours',
+  'pdf-inline-images': 'pdfInlineImages',
+  'pdf-images-skipped': 'pdfImagesSkipped',
+  'pdf-text-colours': 'pdfTextColours',
+  'pdf-per-page': 'pdfPerPage',
+  'pdf-photos-kept': 'pdfPhotosKept',
 };
 
 export function noticeText(n: Notice): string {

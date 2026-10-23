@@ -23,6 +23,7 @@ import {
 import { analyze, resolveBackground, type Analysis } from '../analyze.ts';
 import { derivedPath, exists, writeRaster } from '../io.ts';
 import { expandInputs, label, reportText, swatch } from '../format.ts';
+import { planPdf, printPdfFix, writePdf, type PdfRun } from '../pdf.ts';
 
 export interface FixCliOptions {
   output?: string;
@@ -76,6 +77,7 @@ export interface FixResult {
   assignment?: Assignment;
   colormap?: { from: string; to: string; before: ColormapReport; after: ColormapReport } | null;
   unexplained?: number;
+  pdf?: PdfRun;
   notes: Notice[];
   warnings: Notice[];
 }
@@ -90,8 +92,9 @@ function outputPath(input: string, opts: FixCliOptions, count: number): string {
 }
 
 export async function fixFile(input: string, opts: FixCliOptions, count = 1): Promise<FixResult> {
-  const a: Analysis = await analyze(input);
   const out = outputPath(input, opts, count);
+  if (input.toLowerCase().endsWith('.pdf')) return fixPdfFile(input, out, opts);
+  const a: Analysis = await analyze(input);
   if (out === input && !opts.inPlace)
     throw new Error(`${input}: refusing to overwrite the input (use --in-place)`);
   if (!opts.force && !opts.inPlace && (await exists(out)) && out !== input) {
@@ -176,12 +179,51 @@ export async function fixFile(input: string, opts: FixCliOptions, count = 1): Pr
 /** Notices that explain what was done rather than warn about a problem. */
 const INFO_CODES = new Set(['colormap-detected', 'colormap-already-safe', 'palette-upgraded']);
 
+async function fixPdfFile(input: string, out: string, opts: FixCliOptions): Promise<FixResult> {
+  if (out === input && !opts.inPlace)
+    throw new Error(`${input}: refusing to overwrite the input (use --in-place)`);
+  if (extname(out).toLowerCase() !== '.pdf') throw new Error(`${out}: PDF input must be written as .pdf`);
+  const run = await planPdf(input, {
+    palette: opts.palette,
+    strategy: opts.strategy,
+    overrides: parseOverrides(opts.map),
+    preserve: opts.preserve
+      ? opts.preserve
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : [],
+    ...(opts.background && opts.background !== 'auto' ? { background: parseRgb(opts.background) } : {}),
+    grey: opts.grey,
+    warn: Number(opts.warn),
+    fail: Number(opts.fail),
+    severity: Number(opts.severity),
+    colormap: opts.colormap,
+  });
+  await writePdf(out, await run.apply());
+  return {
+    input,
+    output: out,
+    written: true,
+    kind: 'pdf',
+    mode: run.plan.scope === 'document' ? 'whole paper' : 'per page',
+    assignment: run.plan.assignment ?? undefined,
+    notes: run.notes,
+    warnings: run.plan.notices,
+    pdf: run,
+  };
+}
+
 function printColormapReport(title: string, rep: ColormapReport): void {
   console.log(`  ${title} "${rep.name}": ${label(rep.verdict)}`);
   for (const f of rep.findings) console.log(`    ${label(f.level)} ${f.message}`);
 }
 
 function printResult(r: FixResult): void {
+  if (r.pdf) {
+    printPdfFix(r.pdf, r.output);
+    return;
+  }
   const as = r.assignment;
   console.log(r.written ? `\n${r.input} → ${r.output}  (${r.mode})` : `\n${r.input}: not changed`);
   if (r.colormap) {
@@ -231,6 +273,9 @@ export async function fixCommand(inputs: string[], opts: FixCliOptions): Promise
       input: r.input,
       output: r.written ? r.output : null,
       mode: r.mode,
+      pages: r.pdf?.plan.pageReports,
+      verdictBefore: r.pdf?.plan.verdictBefore,
+      verdictAfter: r.pdf?.plan.verdictAfter,
       colormap: r.colormap,
       unexplained: r.unexplained,
       palette: r.assignment?.paletteId,
@@ -260,7 +305,8 @@ export async function fixCommand(inputs: string[], opts: FixCliOptions): Promise
   if (files.length > 1) {
     console.log('\nSummary');
     for (const r of results) {
-      const v = r.assignment?.after.verdict ?? r.colormap?.after.verdict ?? 'pass';
+      const v =
+        r.pdf?.plan.verdictAfter ?? r.assignment?.after.verdict ?? r.colormap?.after.verdict ?? 'pass';
       const target = r.written ? `→ ${basename(r.output)}` : '(not changed)';
       console.log(`  ${label(v)}  ${basename(r.input).padEnd(40)} ${target}`);
     }

@@ -19,6 +19,7 @@ Tool name `cbfix`; repo/folder `colorblind-cnv`. Full spec and phase list: `PLAN
 
 - `packages/core/src` — pure TS, **no DOM/Node APIs, no runtime deps** (tsconfig `lib: ES2022`, `types: []`; tests use `tsconfig.test.json`). Exported from `src/index.ts` as source (no build step); CLI bundles it via tsup.
   - pipeline: `extract/` → `classify/` + `colormap/` → `assign/` → `recolor/`; `pipeline/raster.ts` is the shared analyse → plan → apply for rasters; `photo/` daltonize/swap-rg
+  - `pdf/`: `objects.ts` (lexer/serializer), `document.ts` (xref/objstm reader, incremental-update writer, injected `PdfCodec`), `content.ts` (colour operators), `fix.ts` (analyse → plan → apply). Codecs: `packages/cli/src/pdf-codec.ts` (zlib+sharp), `apps/web/src/pdf-codec.ts` (CompressionStream+createImageBitmap). Web previews: `apps/web/src/pdfjs.ts` + `pdf-flow.ts` (lazy)
   - user-facing messages are `Notice {code, params, message}`; the web renders `code` via `content/site.json` (a test enforces coverage)
 - `packages/cli/src` — commander + sharp.
 - `apps/web` — Vite + vanilla TS; heavy work in `src/worker.ts`; content via `plugins/content.ts`.

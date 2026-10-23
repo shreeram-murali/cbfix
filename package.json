@@ -22,7 +22,7 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "cbfix": "tsx packages/cli/src/index.ts",
-    "fixtures": "tsx scripts/make-fixtures.ts",
+    "fixtures": "tsx scripts/make-fixtures.ts && tsx scripts/make-pdf-fixtures.ts",
     "colormaps": "tsx scripts/build-colormaps.ts",
     "calibrate": "tsx scripts/calibrate-palettes.ts",
     "smoke:web": "tsx scripts/smoke-web.ts",

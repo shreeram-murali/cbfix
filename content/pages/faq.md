@@ -11,6 +11,13 @@ order: 3
 No. cbfix runs entirely in your browser. There is no server, no analytics and no cookies. You can disconnect
 from the internet after the page has loaded and it will still work. See [Privacy](#/privacy).
 
+### Can I load my whole paper?
+
+Yes. Load the PDF and cbfix recolours every figure in it, using the same new colour for the same series throughout.
+Text, fonts and layout don't change. You can step through the pages to compare each one before and after, in every
+type of colour vision. It still pays to fix the figures in your plotting code for the final version (see "Fix it at
+the source" after loading a file).
+
 ### Which file format should I use?
 
 **SVG** if you can: cbfix changes only the colour values and nothing else, so the result is still a crisp vector

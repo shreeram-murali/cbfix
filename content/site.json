@@ -16,15 +16,15 @@
   "privacyNotice": "Your figure never leaves your computer. It is processed in this browser tab and nothing is uploaded.",
   "dropzone": {
     "heading": "Load a figure",
-    "prompt": "Drop a figure here",
+    "prompt": "Drop a figure or a paper (PDF) here",
     "button": "Choose a file…",
     "pasteHint": "or paste an image with Ctrl+V / ⌘V",
-    "formats": "SVG, PNG, JPEG, TIFF or WebP",
+    "formats": "SVG, PNG, JPEG, TIFF, WebP, or a whole paper as PDF",
     "loading": "Loading {name}…",
     "tryExample": "Try an example figure"
   },
   "errors": {
-    "unsupportedType": "Sorry, {name} isn't a format cbfix can read. Try SVG, PNG, JPEG, TIFF or WebP.",
+    "unsupportedType": "Sorry, {name} isn't a format cbfix can read. Try SVG, PNG, JPEG, TIFF, WebP or PDF.",
     "decodeFailed": "Couldn't read {name}. The file may be damaged or in an unusual format.",
     "workerFailed": "Something went wrong while processing the figure: {message}",
     "noImageInClipboard": "There's no image on the clipboard.",
@@ -140,7 +140,15 @@
     "colormapDetected": "Detected the “{source}” colour scale ({problem}). It was replaced by “{target}” at the same positions, so the colorbar still reads correctly.",
     "colormapCyclic": "“{source}” is cyclic (its two ends are meant to look the same). The replacement isn’t, so values near the two ends now look different.",
     "daltonizeLimits": "Daltonizing moves colour differences that deuteranopes can’t see into ones they can. It changes the image for everyone, helps protanopes less and tritanopes not at all, and is no substitute for choosing colours at the source.",
-    "swapRgLimits": "Red is now shown as magenta (red + blue): green stays green and overlaps turn white, which works for most colour-blind readers. Only use this for red/green channel overlays, since it also changes genuine blue or magenta content, and mention it in the figure legend."
+    "swapRgLimits": "Red is now shown as magenta (red + blue): green stays green and overlaps turn white, which works for most colour-blind readers. Only use this for red/green channel overlays, since it also changes genuine blue or magenta content, and mention it in the figure legend.",
+    "pdfRepaired": "The PDF’s internal index was damaged; cbfix rebuilt it while reading. Check the result carefully.",
+    "pdfShadings": "{count} smooth colour gradient(s) drawn as vector shadings were left unchanged.",
+    "pdfUnsupportedColours": "{count} colour setting(s) use colour spaces cbfix doesn’t edit (patterns, spot colours, Lab or indexed colours) and were left unchanged.",
+    "pdfInlineImages": "{count} small inline image(s) were left unchanged.",
+    "pdfImagesSkipped": "{count} embedded image(s) were left unchanged ({reasons}).",
+    "pdfTextColours": "{count} colour(s) used only for text, such as hyperlinks, were left unchanged.",
+    "pdfPerPage": "The paper uses {count} colours in total, more than one palette can keep apart, so each page got its own mapping. The same original colour may become different colours on different pages.",
+    "pdfPhotosKept": "{count} embedded image(s) look like photos, micrographs or already-safe colour scales and were left unchanged."
   },
   "status": {
     "analysing": "Analysing figure…",
@@ -153,6 +161,24 @@
     "deutan": "deuteranopes",
     "tritan": "tritanopes",
     "grey": "greyscale"
+  },
+  "pdf": {
+    "pageOf": "Page {n} of {total}",
+    "choosePage": "Page",
+    "prev": "← Previous page",
+    "next": "Next page →",
+    "rendering": "Rendering page {n}…",
+    "pageVerdict": "Page {n}: {before} → {after}",
+    "pagesHeading": "Page by page",
+    "scopeDocument": "One colour mapping is used for the whole paper, so each series keeps the same new colour in every figure.",
+    "scopePage": "Each page has its own colour mapping (the paper uses more colours than one palette can keep apart).",
+    "changed": "{streams} vector drawing(s) and {images} embedded image(s) were recoloured. Text, fonts, layout and everything else in the file are unchanged.",
+    "noColours": "No coloured figures were found on this page.",
+    "colourScale": "Colour scale image: “{from}” → “{to}”",
+    "download": "Fixed paper (PDF)",
+    "encrypted": "{name} is password-protected or restricted, so cbfix can’t edit it. Save an unprotected copy and try again.",
+    "failed": "Couldn’t read {name} as a PDF: {message}",
+    "coloursIntro": "Colours used in the paper’s figures and what each becomes, everywhere in the paper. Change any replacement, or keep a colour as it is."
   },
   "pageBack": "← Back to the tool",
   "footer": {

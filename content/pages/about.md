@@ -17,7 +17,8 @@ information than you intended, or none at all.
 3. **Fix.** Download a recoloured figure that works for *all* common types of CVD at once, ready for your manuscript.
 
 It works on SVG figures (from matplotlib, ggplot2/svglite, Inkscape and others) and on raster images
-(PNG, JPEG, TIFF, WebP). For SVG it changes only the colour values and leaves everything else in the file untouched.
+(PNG, JPEG, TIFF, WebP), and on whole papers as PDF. For SVG and PDF it changes only the colour values and leaves
+everything else in the file untouched.
 
 ## Who made this, and why
 

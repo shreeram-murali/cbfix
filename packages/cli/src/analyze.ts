@@ -86,6 +86,8 @@ export function analyzeRaster(path: string, raster: LoadedRaster): RasterAnalysi
 }
 
 export async function analyze(path: string): Promise<Analysis> {
-  if (inputKind(path) === 'svg') return analyzeSvg(path);
+  const kind = inputKind(path);
+  if (kind === 'svg') return analyzeSvg(path);
+  if (kind === 'pdf') throw new Error(`${path}: PDF is handled separately`);
   return analyzeRaster(path, await readRaster(path));
 }

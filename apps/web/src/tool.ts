@@ -80,6 +80,28 @@ export function mountTool(root: HTMLElement): void {
     setStatus(fmt(site.dropzone.loading, { name }));
     clear(notices);
     const gen = ++state.generation;
+    if (/\.pdf$/i.test(name) || file.type === 'application/pdf') {
+      state.figure = null;
+      state.analysis = null;
+      const { runPdf } = await import('./pdf-flow.ts');
+      await runPdf(
+        file,
+        name,
+        {
+          controls,
+          colours,
+          grid,
+          report,
+          downloads,
+          results,
+          setStatus,
+          fail,
+          isCurrent: () => gen === state.generation,
+        },
+        state.controls,
+      );
+      return;
+    }
     let fig: LoadedFigure;
     try {
       fig = await loadFigure(file, name);

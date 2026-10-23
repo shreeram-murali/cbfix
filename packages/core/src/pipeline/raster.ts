@@ -15,7 +15,7 @@ import {
   type ColormapReport,
 } from '../colormap/index.ts';
 import { getColormap } from '../palettes/colormaps.ts';
-import { assignColors, type AssignOptions, type Assignment } from '../assign/index.ts';
+import { assignColors, isNeutral, type AssignOptions, type Assignment } from '../assign/index.ts';
 import { recolorRaster, anchorsFromMapping } from '../recolor/raster.ts';
 import { daltonize, swapRedToMagenta, photoNotices } from '../photo/index.ts';
 import { notice, type Notice } from '../notice.ts';
@@ -151,7 +151,9 @@ export function applyRasterFix(
       });
     case 'continuous':
       return recolorColormap(image, plan.colormap!.from, plan.colormap!.to, {
-        keep: [analysis.extraction.background],
+        // Protect the background only if it is neutral: a heatmap filling the whole image has a data
+        // colour at its border, and keeping that colour would leave contour lines of the old scale.
+        keep: isNeutral(analysis.extraction.background) ? [analysis.extraction.background] : [],
         onProgress,
       });
     case 'daltonize':

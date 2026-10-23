@@ -73,3 +73,25 @@ describe('cbfix CLI (end to end)', () => {
     expect(readFileSync(join(dir, 'line-svglite_cbsafe.svg'), 'utf8')).toContain("stroke='#332288'");
   });
 });
+
+describe('cbfix CLI with PDF', () => {
+  it('check reports per page and exits 1; fix writes a passing PDF', async () => {
+    const c = await run(['check', fixture('pdf/paper.pdf')]);
+    expect(c.code).toBe(1);
+    expect(c.stdout).toContain('Page 1: FAIL');
+    const dir = mkdtempSync(join(tmpdir(), 'cbfix-cli-'));
+    const f = await run(['fix', fixture('pdf/paper-objstm.pdf'), '--outdir', dir]);
+    expect(f.code).toBe(0);
+    expect(f.stdout).toContain('one mapping for the whole paper');
+    expect(f.stdout).toContain('jet → viridis');
+    const out = join(dir, 'paper-objstm_cbsafe.pdf');
+    expect((await run(['check', out])).code).toBe(0);
+    expect(readFileSync(out).subarray(0, 8).toString()).toBe('%PDF-1.5');
+  });
+
+  it('simulate explains that PDFs need the web app', async () => {
+    const r = await run(['simulate', fixture('pdf/paper.pdf')]);
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain('web app');
+  });
+});

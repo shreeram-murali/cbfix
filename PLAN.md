@@ -223,7 +223,8 @@ Work through these in order. At the end of each phase: all tests pass, lint is c
 - **Phase 4 – Continuous colormaps.** Implement detection and remapping per §3.7, plus the auto mode classifier.
 - **Phase 5 – Photos/microscopy.** Implement `daltonize` and `swap-rg` modes, with clear warnings about what these can and can't do.
 - **Phase 6 – Polish.** Batch processing, contact sheets, before/after slider, big-image tiling, bundle size audit, and an accessibility audit of the site (axe or Lighthouse). Publish the CLI to npm (dry-run first; I'll do the real publish).
-- **Stretch goals (only if I ask):** PDF input. Start by rasterising via pdf.js; true vector PDF recolouring by rewriting content-stream colour operators is harder. Also: EPS via instructions to convert, colorbar-region selection in the web UI, and a Python wrapper (`pip install cbfix` calling the Node CLI or a WASM build).
+- **PDF input — done (2026-10-23).** Decisions: output is a recoloured PDF written as an incremental update (original bytes kept); one colour mapping for the whole paper, falling back to per-page mapping when the paper has more colours than a palette can separate; available in the CLI and the web app. Own zero-dependency PDF reader/writer in core (`packages/core/src/pdf/`); pdf.js (lazy-loaded, web only) renders page previews. Vector colour operators (rg/RG, g/G, k/K, sc/scn in ICC-based RGB) are rewritten; colours used only for text are kept; RGB, indexed and JPEG images go through the raster pipeline and are stored as Flate.
+- **Stretch goals (only if I ask):** EPS via instructions to convert, colorbar-region selection in the web UI, and a Python wrapper (`pip install cbfix` calling the Node CLI or a WASM build).
 
 ---
 

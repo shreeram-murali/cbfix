@@ -12,7 +12,8 @@ export function createDropzone(
     type: 'file',
     id: inputId,
     class: 'visually-hidden',
-    accept: '.svg,.png,.jpg,.jpeg,.tif,.tiff,.webp,image/svg+xml,image/png,image/jpeg,image/tiff,image/webp',
+    accept:
+      '.svg,.png,.jpg,.jpeg,.tif,.tiff,.webp,.pdf,image/svg+xml,image/png,image/jpeg,image/tiff,image/webp,application/pdf',
   });
   input.addEventListener('change', () => {
     const f = input.files?.[0];

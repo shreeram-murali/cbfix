@@ -3,6 +3,7 @@ import {
   checkColors,
   checkColormap,
   isNeutral,
+  parseRgb,
   type CheckReport,
   type ColormapReport,
   type GreyMode,
@@ -10,6 +11,7 @@ import {
 } from '@cbfix/core';
 import { analyze, resolveBackground } from '../analyze.ts';
 import { expandInputs, label, reportText, swatch } from '../format.ts';
+import { planPdf, printPdfCheck, type PdfRun } from '../pdf.ts';
 
 export interface CheckCliOptions {
   json?: boolean;
@@ -30,9 +32,29 @@ export interface FileCheck {
   /** Colour-scale report (heatmaps), when a known colormap was detected. */
   colormap: ColormapReport | null;
   notes: Notice[];
+  /** PDF input: the per-page analysis. */
+  pdf?: PdfRun;
 }
 
 export async function checkFile(input: string, opts: CheckCliOptions): Promise<FileCheck> {
+  if (input.toLowerCase().endsWith('.pdf')) {
+    const run = await planPdf(input, {
+      warn: Number(opts.warn),
+      fail: Number(opts.fail),
+      grey: opts.grey,
+      severity: Number(opts.severity),
+      ...(opts.background && opts.background !== 'auto' ? { background: parseRgb(opts.background) } : {}),
+    });
+    return {
+      input,
+      kind: 'pdf',
+      verdict: run.plan.verdictBefore,
+      report: null,
+      colormap: null,
+      notes: [...run.notes, ...run.plan.notices],
+      pdf: run,
+    };
+  }
   const a = await analyze(input);
   if (a.kind === 'raster' && a.core.classification.kind === 'continuous' && a.core.detection.best) {
     const colormap = checkColormap(a.core.detection.best.id, {
@@ -66,9 +88,16 @@ export async function checkCommand(inputs: string[], opts: CheckCliOptions): Pro
   for (const f of files) results.push(await checkFile(f, opts));
 
   if (opts.json) {
-    console.log(JSON.stringify(results.length === 1 ? results[0] : results, null, 2));
+    const json = results.map(({ pdf, ...r }) =>
+      pdf ? { ...r, pages: pdf.plan.pageReports, scope: pdf.plan.scope } : r,
+    );
+    console.log(JSON.stringify(json.length === 1 ? json[0] : json, null, 2));
   } else {
     for (const r of results) {
+      if (r.pdf) {
+        printPdfCheck(r.pdf);
+        continue;
+      }
       console.log(`\n${label(r.verdict)}  ${r.input}`);
       if (r.report) {
         console.log(`  Colours: ${r.report.colors.map((c) => `${swatch(c.hex)}${c.hex}`).join('  ')}`);
@@ -85,9 +114,14 @@ export async function checkCommand(inputs: string[], opts: CheckCliOptions): Pro
     if (results.length > 1) {
       console.log('\nSummary');
       for (const r of results) {
-        const problems = r.report
-          ? r.report.findings.filter((f) => !f.advisory).length
-          : (r.colormap?.findings.length ?? 0);
+        const problems = r.pdf
+          ? r.pdf.plan.pageReports.reduce(
+              (s, p) => s + p.before.findings.filter((f) => !f.advisory).length,
+              0,
+            )
+          : r.report
+            ? r.report.findings.filter((f) => !f.advisory).length
+            : (r.colormap?.findings.length ?? 0);
         console.log(`  ${label(r.verdict)}  ${basename(r.input).padEnd(40)} ${problems} problem(s)`);
       }
     }

@@ -5,7 +5,7 @@ import sharp from 'sharp';
 import { isLossyEncoding, type RasterImage } from '@cbfix/core';
 
 export type RasterFormat = 'png' | 'jpeg' | 'tiff' | 'webp';
-export type InputKind = 'svg' | RasterFormat;
+export type InputKind = 'svg' | 'pdf' | RasterFormat;
 
 const EXT_KIND: Record<string, InputKind> = {
   '.svg': 'svg',
@@ -15,6 +15,7 @@ const EXT_KIND: Record<string, InputKind> = {
   '.tif': 'tiff',
   '.tiff': 'tiff',
   '.webp': 'webp',
+  '.pdf': 'pdf',
 };
 
 export const SUPPORTED_EXTENSIONS = Object.keys(EXT_KIND);

@@ -29,3 +29,7 @@ export * from './classify/index.ts';
 export * from './colormap/index.ts';
 export * from './photo/index.ts';
 export * from './pipeline/raster.ts';
+export type { PdfObject, PdfDict, PdfStream, PdfRef, PdfName, PdfString } from './pdf/objects.ts';
+export * from './pdf/document.ts';
+export * from './pdf/content.ts';
+export * from './pdf/fix.ts';

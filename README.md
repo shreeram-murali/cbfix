@@ -38,6 +38,25 @@ npx cbfix fix heatmap.png --colormap cividis    # pick the replacement
 npx cbfix fix overlay.tif --mode swap-rg        # red/green microscopy overlay
 ```
 
+### Whole papers (PDF)
+
+```sh
+npx cbfix check paper.pdf     # page-by-page report; exit code 1 if any figure fails
+npx cbfix fix paper.pdf       # writes paper_cbsafe.pdf
+```
+
+cbfix recolours the figures inside a PDF and leaves everything else alone:
+
+- **Vector figures** (matplotlib, ggplot2, TikZ, …): colour instructions are rewritten in place, so figures stay
+  vector. RGB, CMYK and ICC-based RGB colours are handled.
+- **Embedded images**: charts are recoloured, colour scales (jet → viridis) remapped including separate colorbar
+  images, and photos or micrographs left unchanged. Recoloured images are stored losslessly.
+- **One mapping for the whole paper**, so a series has the same new colour in every figure. If the paper uses more
+  colours than one palette can keep apart, each page gets its own mapping and cbfix says so.
+- **Text is untouched**, including coloured hyperlinks and black text.
+- The output is an _incremental update_: the original file is kept byte for byte and the changes are appended, so
+  fonts, layout, links and metadata are exactly as before. Password-protected PDFs can't be edited.
+
 Simulation follows Machado, Oliveira & Fernandes (2009). The tritanopia model is less well validated than
 protanopia/deuteranopia. Default check thresholds were calibrated against the shipped palettes; see
 [docs/palette-calibration.md](docs/palette-calibration.md).

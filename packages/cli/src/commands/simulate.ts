@@ -31,6 +31,9 @@ export async function loadForPreview(
   input: string,
   density: number,
 ): Promise<{ image: RasterImage; meta?: RasterMeta }> {
+  if (inputKind(input) === 'pdf') {
+    throw new Error('simulate needs a rendered image; for PDFs use the web app, or export the page as PNG');
+  }
   if (inputKind(input) === 'svg')
     return { image: await rasterizeSvg(await readFile(input, 'utf8'), density) };
   return readRaster(input);

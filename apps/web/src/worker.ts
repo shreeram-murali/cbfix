@@ -21,7 +21,12 @@ import {
   type Assignment,
   type RasterAnalysis,
   type RasterFixPlan,
+  analyzePdf,
+  planPdfFix,
+  applyPdfFix,
+  type PdfAnalysis,
 } from '@cbfix/core';
+import { browserPdfCodec } from './pdf-codec.ts';
 import type {
   AnalysisResult,
   FixParams,
@@ -49,6 +54,7 @@ interface RasterFigure {
 }
 
 let figure: SvgFigure | RasterFigure | null = null;
+let pdf: PdfAnalysis | null = null;
 let analysis: AnalysisResult | null = null;
 
 function hexToRgb(hex: string): RGB {
@@ -80,7 +86,56 @@ function requireFigure() {
 const progress = (label: string) => (fraction: number) =>
   ctx.postMessage({ type: 'progress', fraction, label } satisfies WorkerResponse);
 
-const handlers: { [K in keyof RequestMap]: (params: RequestMap[K]['params']) => RequestMap[K]['result'] } = {
+type Handler<K extends keyof RequestMap> = (
+  params: RequestMap[K]['params'],
+) => RequestMap[K]['result'] | Promise<RequestMap[K]['result']>;
+
+const handlers: { [K in keyof RequestMap]: Handler<K> } = {
+  async setPdf({ bytes }) {
+    figure = null;
+    pdf = await analyzePdf(bytes, browserPdfCodec);
+    const graphic = [...pdf.colours.values()].filter((c) => !c.textOnly && c.weight > 0);
+    const total = graphic.filter((c) => !isNeutral(c.rgb)).reduce((s, c) => s + c.weight, 0) || 1;
+    return {
+      pages: pdf.pages.length,
+      colors: graphic.map((c) => ({
+        hex: c.hex,
+        weight: c.weight,
+        share: isNeutral(c.rgb) ? 0 : c.weight / total,
+        neutral: isNeutral(c.rgb),
+        roles: [],
+      })),
+      notes: pdf.notices,
+    };
+  },
+
+  async fixPdf(params: FixParams) {
+    if (!pdf) throw new Error('No PDF loaded');
+    const plan = planPdfFix(pdf, {
+      palette: params.palette || undefined,
+      strategy: params.strategy,
+      overrides: params.overrides,
+      preserve: params.preserve,
+      grey: params.grey,
+      severity: params.severity,
+      colormap: params.colormap,
+    });
+    const r = await applyPdfFix(pdf, plan, progress('pdf'));
+    const colormaps = [...plan.imagePlans.values()].map((p) => p.colormap?.to).filter(Boolean);
+    return {
+      bytes: r.bytes,
+      scope: plan.scope,
+      assignment: plan.assignment,
+      pageReports: plan.pageReports,
+      verdictBefore: plan.verdictBefore,
+      verdictAfter: plan.verdictAfter,
+      notices: plan.notices,
+      snippets: makeSnippets(plan.assignment, colormaps[0]),
+      changedStreams: r.changedStreams,
+      changedImages: r.changedImages,
+    };
+  },
+
   setFigure(params) {
     analysis = null;
     figure =
@@ -211,11 +266,11 @@ const handlers: { [K in keyof RequestMap]: (params: RequestMap[K]['params']) => 
   },
 };
 
-ctx.onmessage = (ev: MessageEvent<WorkerRequest>) => {
+ctx.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
   const req = ev.data;
   try {
     const handler = handlers[req.method] as (p: unknown) => unknown;
-    const result = handler(req.params);
+    const result = await handler(req.params);
     ctx.postMessage({ type: 'result', id: req.id, result } satisfies WorkerResponse, collectBuffers(result));
   } catch (e) {
     ctx.postMessage({
@@ -235,7 +290,9 @@ function collectBuffers(
   if (value instanceof Uint8ClampedArray || value instanceof Uint8Array) {
     const buf = value.buffer as ArrayBuffer;
     const owned =
-      figure?.kind === 'raster' && (buf === figure.image.data.buffer || buf === figure.preview.data.buffer);
+      (figure?.kind === 'raster' &&
+        (buf === figure.image.data.buffer || buf === figure.preview.data.buffer)) ||
+      (pdf !== null && buf === pdf.doc.bytes.buffer);
     if (!owned && !seen.has(buf) && value.byteOffset === 0 && value.byteLength === buf.byteLength) {
       seen.add(buf);
       out.push(buf);

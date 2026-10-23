@@ -89,6 +89,15 @@ try {
     await page.select('#theme-select', theme);
     total += await audit(page, `tool with results (${theme})`);
   }
+  // The PDF view (page navigation, per-page reports).
+  const fileInput = await page.$('input[type=file]');
+  await page.evaluate(() => (document.querySelector('.status')!.textContent = ''));
+  await fileInput!.uploadFile(resolve(root, 'fixtures/pdf/paper.pdf'));
+  await page.waitForFunction(() => /Done/.test(document.querySelector('.status')?.textContent ?? ''), {
+    timeout: 60000,
+  });
+  total += await audit(page, 'tool with a PDF (dark)');
+
   // Keyboard: Tab from the top reaches the skip link first.
   await page.goto(BASE, { waitUntil: 'networkidle0' });
   await page.keyboard.press('Tab');

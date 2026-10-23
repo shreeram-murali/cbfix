@@ -5,6 +5,7 @@
 ```sh
 npx cbfix check figure.svg          # which colours clash, and for whom (exit code 1 on failure)
 npx cbfix fix figure.png            # writes figure_cbsafe.png, same size and DPI
+npx cbfix fix paper.pdf             # recolours every figure in a paper; text and layout untouched
 npx cbfix simulate figure.png       # contact sheet: protanopia, deuteranopia, tritanopia, greyscale
 npx cbfix palettes                  # colour-blind-safe palettes and colour scales
 npx cbfix snippet --lang ggplot2    # plotting code that uses a safe palette

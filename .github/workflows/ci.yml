@@ -37,5 +37,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build -w @cbfix/web
-      - run: npm run smoke:web -- fixtures/svg/line-matplotlib.svg fixtures/png/bar-matplotlib-300dpi.png fixtures/png/heatmap-jet.png
+      - run: npm run smoke:web -- fixtures/svg/line-matplotlib.svg fixtures/png/bar-matplotlib-300dpi.png fixtures/png/heatmap-jet.png fixtures/pdf/paper.pdf
       - run: npm run a11y

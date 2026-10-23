@@ -139,3 +139,28 @@ describe('photo transforms', () => {
     grey.forEach((v) => expect(Math.abs(v - 120)).toBeLessThanOrEqual(1));
   });
 });
+
+describe('heatmap filling the whole image', () => {
+  it('remaps every pixel even when the border colour is a data colour', async () => {
+    // A jet gradient with no white margin: the "background" (border mode) is jet's dark blue.
+    const width = 64;
+    const height = 48;
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const edge = x < 4 || y < 4 || x >= width - 4 || y >= height - 4;
+        const t = edge ? 0.05 : (x / width) * 0.9 + 0.05;
+        const [r, g, b] = sampleColormap('jet', t).map(Math.round);
+        data.set([r!, g!, b!, 255], (y * width + x) * 4);
+      }
+    }
+    const img = { width, height, data };
+    const a = analyzeRasterImage(img);
+    const plan = planRasterFix(a);
+    expect(plan.mode).toBe('continuous');
+    const r = applyRasterFix(img, a, plan);
+    // The border pixels must be remapped too (they would stay jet blue if treated as background).
+    const corner = Array.from(r.image.data.slice(0, 3));
+    expect(corner).toEqual(sampleColormap('viridis', 0.05).map(Math.round));
+  });
+});

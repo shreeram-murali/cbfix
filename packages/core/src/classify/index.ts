@@ -48,7 +48,9 @@ export function classifyRaster(ex: RasterExtraction, colormap?: ColormapEvidence
   );
   if (colormap) reasons.push(`best colormap explains ${(cmExplained * 100).toFixed(1)}% of coloured pixels`);
 
-  if (cmExplained >= L.continuousExplained && cmExplained >= explained) {
+  // A smooth gradient can always be cut into clusters + blends, so when a known colour scale explains
+  // nearly as much (within 5 points), it is a colour scale.
+  if (cmExplained >= L.continuousExplained && cmExplained >= explained - 0.05) {
     return { kind: 'continuous', confidence: cmExplained, reasons };
   }
   if (categoricalOk) return { kind: 'categorical', confidence: explained, reasons };
