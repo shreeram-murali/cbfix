@@ -14,7 +14,7 @@ import {
   toHex,
 } from '../src/index.ts';
 import { unpredict } from '../src/pdf/document.ts';
-import { Lexer, parseObject, serialize, toBytes, dict, name } from '../src/pdf/objects.ts';
+import { Lexer, parseObject, serialize, toBytes, latin1, dict, name } from '../src/pdf/objects.ts';
 import { nodePdfCodec } from '../../cli/src/pdf-codec.ts';
 
 const fixture = (f: string) =>
@@ -102,7 +102,7 @@ describe('content stream colours', () => {
             : null,
     );
     expect(changed).toBe(3);
-    const text = new TextDecoder('latin1').decode(bytes);
+    const text = latin1(bytes);
     expect(text).toContain('q 0 0.4471 0.698 RG 1 w');
     expect(text).toContain('/CS0 cs 0.8353 0.3686 0 scn');
     expect(text).toMatch(/0 0\.4069 0\.1814 0\.2 k 0 0 5 5 re f/);
@@ -162,14 +162,12 @@ describe('PDF documents', () => {
   }
 
   it('refuses encrypted PDFs', async () => {
-    const pdf = new TextDecoder('latin1')
-      .decode(fixture('paper.pdf'))
-      .replace(/trailer\n<</, 'trailer\n<</Encrypt 99 0 R ');
+    const pdf = latin1(fixture('paper.pdf')).replace(/trailer\n<</, 'trailer\n<</Encrypt 99 0 R ');
     await expect(PdfDocument.load(toBytes(pdf), nodePdfCodec)).rejects.toBeInstanceOf(PdfEncryptedError);
   });
 
   it('repairs a damaged cross-reference table', async () => {
-    const text = new TextDecoder('latin1').decode(fixture('paper.pdf'));
+    const text = latin1(fixture('paper.pdf'));
     const broken = text.replace(/startxref\n\d+/, 'startxref\n12345');
     const a = await analyzePdf(toBytes(broken), nodePdfCodec);
     expect(a.pages).toHaveLength(2);

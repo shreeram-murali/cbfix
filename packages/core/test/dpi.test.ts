@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { readPngDpi, writePngDpi, readJpegDpi, writeJpegDpi, crc32 } from '../src/index.ts';
+import { latin1 } from '../src/pdf/objects.ts';
 
 const fixture = (p: string) =>
   new Uint8Array(readFileSync(new URL(`../../../fixtures/${p}`, import.meta.url)));
@@ -18,7 +19,7 @@ describe('DPI metadata', () => {
     // Like a browser canvas: a PNG with no metadata at all (libvips would prefer EXIF over pHYs).
     const bare = new Uint8Array(await sharp(Buffer.from(png)).png().toBuffer());
     const replaced = writePngDpi(writePngDpi(bare, 300), 600);
-    const text = new TextDecoder('latin1').decode(replaced);
+    const text = latin1(replaced);
     expect(text.split('pHYs').length - 1).toBe(1); // replaced, not duplicated
     const md = await sharp(replaced).metadata(); // libpng validates chunk CRCs
     expect(md.density).toBeCloseTo(600, 0);
