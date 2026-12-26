@@ -14,6 +14,8 @@
   --pass: #11622f;
   --warn: #7a4a00;
   --fail: #a3121f;
+  --sheet: rgb(255 255 255 / 0.93);
+  --art: url('./assets/ridges-light.webp');
   --radius: 8px;
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -24,6 +26,8 @@
   :root:not([data-theme='light']) {
     --bg: #14161b;
     --surface: #1d2027;
+    --sheet: rgb(20 22 27 / 0.92);
+    --art: url('./assets/ridges-dark.webp');
     --surface-2: #272b34;
     --text: #eceef2;
     --muted: #b4bac6;
@@ -41,6 +45,8 @@
 :root[data-theme='dark'] {
   --bg: #14161b;
   --surface: #1d2027;
+  --sheet: rgb(20 22 27 / 0.92);
+  --art: url('./assets/ridges-dark.webp');
   --surface-2: #272b34;
   --text: #eceef2;
   --muted: #b4bac6;
@@ -69,6 +75,22 @@ body {
   font-family: var(--font);
   font-size: 1rem;
   line-height: 1.5;
+}
+
+/* Background art (npm run background): pinned to the window, so it stays put while results are
+   added and scrolled over it. All text sits on --sheet, which keeps it at AA contrast. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--art) center bottom / cover no-repeat;
+  pointer-events: none;
+}
+@media print, (prefers-contrast: more), (forced-colors: active) {
+  body::before {
+    display: none;
+  }
 }
 
 a {
@@ -120,7 +142,7 @@ main:focus {
 
 .site-header {
   border-bottom: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--sheet);
 }
 .header-inner {
   display: flex;
@@ -202,10 +224,14 @@ input[type='text'] {
 }
 
 .site-footer {
-  border-top: 1px solid var(--border);
+  /* Line up with the cards, which sit inside main's side padding. */
+  width: calc(100% - 32px);
+  max-width: 1168px;
+  background: var(--sheet);
+  border-radius: var(--radius) var(--radius) 0 0;
   margin-top: 3rem;
   padding-top: 1rem;
-  padding-bottom: 2rem;
+  padding-bottom: 1rem;
   color: var(--muted);
   font-size: 0.9rem;
 }
@@ -220,7 +246,10 @@ input[type='text'] {
 /* Pages */
 .prose {
   max-width: 46rem;
-  padding: 1rem 0;
+  margin: 1.5rem auto 0;
+  padding: 1rem 1.5rem;
+  background: var(--sheet);
+  border-radius: var(--radius);
 }
 .prose code {
   font-family: var(--mono);
@@ -232,6 +261,9 @@ input[type='text'] {
 /* Tool */
 section.panel {
   margin-top: 1.5rem;
+  padding: 1rem 1.25rem 1.25rem;
+  background: var(--sheet);
+  border-radius: var(--radius);
 }
 h2 {
   font-size: 1.3rem;
@@ -295,7 +327,7 @@ h3 {
 .results-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
+  gap: 0 1.5rem;
 }
 @media (min-width: 960px) {
   .results-layout {

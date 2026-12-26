@@ -11,6 +11,7 @@ Tool name `cbfix`; repo/folder `colorblind-cnv`. Full spec and phase list: `PLAN
 - `npm run cbfix -- <args>` — run the CLI from source (tsx)
 - `npm run build` — CLI bundle (`packages/cli/dist/cbfix.js`) + web (`apps/web/dist`)
 - `npm run fixtures` · `npm run colormaps` · `npm run calibrate` — regenerate fixtures, colormap LUTs, palette calibration
+- `npm run background` — re-render the site's background art (`apps/web/src/assets/ridges-*.webp`)
 - `npm run smoke:web [-- files…] [--dev]` — browser end-to-end test with local Chrome (puppeteer-core; build first unless --dev)
 - `npm run a11y` — axe-core WCAG audit of the built site, light/dark, all pages, phone width
 - Debug scripts go in `scripts/.scratch/` (git-ignored; can import sharp and core)

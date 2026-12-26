@@ -53,3 +53,7 @@ figure fails, so you can run it in a Makefile or CI for your paper's repository.
 ### How do I cite cbfix?
 
 See the `CITATION.cff` file in the repository; GitHub shows a "Cite this repository" button for it.
+
+### Is this project vibecoded?
+
+Yes.
