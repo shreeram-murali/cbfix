@@ -25,7 +25,7 @@ const CHROME =
 if (!CHROME) throw new Error('Chrome not found; set CHROME_PATH');
 
 const PORT = 4180;
-const BASE = `http://localhost:${PORT}/colorblind-cnv/`;
+const BASE = `http://localhost:${PORT}/cbfix/`;
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], {
   cwd: resolve(root, 'apps/web'),
   stdio: 'pipe',

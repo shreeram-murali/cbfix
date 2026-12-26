@@ -1,13 +1,13 @@
 # cbfix — conventions
 
-Tool name `cbfix`; repo/folder `colorblind-cnv`. Full spec and phase list: `PLAN.md`.
+Tool name `cbfix`; GitHub repo `cbfix` (renamed 2026-12-26), local folder `colorblind-cnv`. Full spec and phase list: `PLAN.md`.
 
 ## Commands (all deps are local; never install globally)
 
 - `npm install` — install everything (Node version in `.nvmrc`)
 - `npm test` / `npm run test:watch` — Vitest (all workspaces)
 - `npm run typecheck` · `npm run lint` · `npm run format`
-- `npm run dev` — web app at http://localhost:5173/colorblind-cnv/
+- `npm run dev` — web app at http://localhost:5173/cbfix/
 - `npm run cbfix -- <args>` — run the CLI from source (tsx)
 - `npm run build` — CLI bundle (`packages/cli/dist/cbfix.js`) + web (`apps/web/dist`)
 - `npm run fixtures` · `npm run colormaps` · `npm run calibrate` — regenerate fixtures, colormap LUTs, palette calibration

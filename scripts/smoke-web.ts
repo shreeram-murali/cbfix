@@ -32,7 +32,7 @@ const fixtures = files.length
   ? files
   : ['fixtures/svg/line-matplotlib.svg', 'fixtures/png/bar-matplotlib-300dpi.png'];
 const PORT = dev ? 4181 : 4179;
-const BASE = `http://localhost:${PORT}/colorblind-cnv/`;
+const BASE = `http://localhost:${PORT}/cbfix/`;
 
 const server = spawn('npx', ['vite', ...(dev ? [] : ['preview']), '--port', String(PORT), '--strictPort'], {
   cwd: resolve(root, 'apps/web'),

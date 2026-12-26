@@ -69,7 +69,7 @@ Everything installs into the project's own `node_modules`; nothing is installed 
 nvm use            # Node version from .nvmrc (optional; Node ≥ 20.19 works)
 npm install
 npm test           # unit tests
-npm run dev        # web app at http://localhost:5173/colorblind-cnv/
+npm run dev        # web app at http://localhost:5173/cbfix/
 npm run cbfix -- --help   # CLI from source
 npm run fixtures   # regenerate test figures in fixtures/
 npm run smoke:web  # browser smoke test with your local Chrome (after npm run build)
@@ -79,7 +79,7 @@ See [CLAUDE.md](CLAUDE.md) for the full command list and repo layout.
 
 ## Web app
 
-`npm run dev` starts it at http://localhost:5173/colorblind-cnv/. Everything runs in a Web Worker in the browser:
+`npm run dev` starts it at http://localhost:5173/cbfix/. Everything runs in a Web Worker in the browser:
 no server, no uploads, no analytics, no external requests (enforced by a Content-Security-Policy and checked by the
 browser smoke test). The initial download is about 20 kB of JavaScript (gzipped); the processing worker loads with
 the first figure, and TIFF support (UTIF.js) only when a TIFF is opened.
@@ -90,8 +90,8 @@ The site is checked with axe-core (WCAG 2.1 AA) in light and dark themes and at 
 
 The `Deploy site to GitHub Pages` workflow builds and publishes on every push to `main`. Once, in the repository's
 **Settings → Pages**, set **Source** to **GitHub Actions**. The site appears at
-`https://<your-username>.github.io/colorblind-cnv/`. Replace `OWNER` in `content/site.json`, `CITATION.cff` and
-`packages/cli/package.json` with your GitHub username.
+<https://shreeram-murali.github.io/cbfix/>. If you fork the project, replace `shreeram-murali` in
+`content/site.json`, `CITATION.cff` and `packages/cli/package.json` with your own GitHub username.
 
 ## Editing the website text
 

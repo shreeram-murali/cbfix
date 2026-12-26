@@ -16,7 +16,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/OWNER/colorblind-cnv.git",
+    "url": "git+https://github.com/shreeram-murali/cbfix.git",
     "directory": "packages/cli"
   },
   "bin": {
@@ -38,5 +38,5 @@
     "commander": "^15.0.0",
     "sharp": "^0.35.5"
   },
-  "homepage": "https://github.com/OWNER/colorblind-cnv#readme"
+  "homepage": "https://github.com/shreeram-murali/cbfix#readme"
 }

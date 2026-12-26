@@ -6,8 +6,8 @@ import { pdfjsAssetsPlugin } from './plugins/pdfjs-assets.ts';
 const contentDir = fileURLToPath(new URL('../../content', import.meta.url));
 
 export default defineConfig({
-  // GitHub Pages serves the site from https://<user>.github.io/colorblind-cnv/
-  base: '/colorblind-cnv/',
+  // GitHub Pages serves the site from https://<user>.github.io/cbfix/
+  base: '/cbfix/',
   plugins: [contentPlugin(contentDir), pdfjsAssetsPlugin()],
   worker: { format: 'es' },
   build: {

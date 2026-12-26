@@ -4,7 +4,7 @@
 > *"Read PLAN.md. Set up Phase 0, then work through the phases in order. Stop at the end of each phase so I can review."*
 > The working name is `cbfix`. To rename it, search-and-replace the name before starting.
 >
-> **Naming (decided):** the tool, CLI command, npm package, site title and `CITATION.cff` title are **`cbfix`** (confirmed free on npm, 2026-10-22). The GitHub repository and local folder are **`colorblind-cnv`**; that name appears only in the repo URL, the Pages URL (`https://<user>.github.io/colorblind-cnv/`), and `CITATION.cff`'s `repository-code`. Workspace packages: `@cbfix/core` (private for now) and `cbfix` (the CLI). Default branch: `main`.
+> **Naming (decided):** the tool, CLI command, npm package, site title and `CITATION.cff` title are **`cbfix`** (confirmed free on npm, 2026-10-22). The GitHub repository was renamed from `colorblind-cnv` to **`cbfix`** on 2026-12-26 (the local folder keeps the old name); the repository name appears only in the repo URL, the Pages URL (`https://<user>.github.io/cbfix/`), and `CITATION.cff`'s `repository-code`. Workspace packages: `@cbfix/core` (private for now) and `cbfix` (the CLI). Default branch: `main`.
 
 ---
 
@@ -40,7 +40,7 @@ It ships as two front-ends on one shared core:
 - **CLI:** `packages/cli`, using `commander` for argument parsing and `sharp` for raster I/O (PNG, JPEG, TIFF, WebP; it preserves metadata/DPI).
 - **Web:** `apps/web`, using Vite + vanilla TypeScript. No React unless the UI truly needs it; if a framework becomes necessary, prefer Preact. Heavy processing runs in a **Web Worker** so the UI never freezes.
 - **Tests:** Vitest. **Lint/format:** ESLint + Prettier.
-- **Deploy:** a GitHub Actions workflow builds `apps/web` and deploys it to GitHub Pages on every push to `main`. Set the Vite `base` to `/colorblind-cnv/`.
+- **Deploy:** a GitHub Actions workflow builds `apps/web` and deploys it to GitHub Pages on every push to `main`. Set the Vite `base` to `/cbfix/`.
 
 ```
 /

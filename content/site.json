@@ -186,11 +186,11 @@
     "links": [
       {
         "label": "Source code",
-        "href": "https://github.com/OWNER/colorblind-cnv"
+        "href": "https://github.com/shreeram-murali/cbfix"
       },
       {
         "label": "How to cite",
-        "href": "https://github.com/OWNER/colorblind-cnv/blob/main/CITATION.cff"
+        "href": "https://github.com/shreeram-murali/cbfix/blob/main/CITATION.cff"
       }
     ]
   }
